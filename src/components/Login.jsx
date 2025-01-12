@@ -14,13 +14,18 @@ function Login() {
     // After successful login, you can navigate to another route
     // navigate('/dashboard');
   };
+// TODO: make container way more flexible on smaller screens
+// TODO: fix the font
 
   return (
-    <div className="login-container">
-      <h2>Login</h2>
+    <div className="login-container" dir="rtl">
+      {/* <h2>Login</h2> */}
+      <div className="not-yet">
+        <p>تا کنون ثبت نام نکرده اید ؟</p>
+        <button>ثبت نام کنید</button>
+      </div>
       <form onSubmit={handleSubmit}>
         <div className="form-group">
-          <label htmlFor="email">Email:</label>
           <input
             type="email"
             id="email"
@@ -28,9 +33,9 @@ function Login() {
             onChange={(e) => setEmail(e.target.value)}
             required
           />
+          <label htmlFor="email">ایمیل</label>
         </div>
         <div className="form-group">
-          <label htmlFor="password">Password:</label>
           <input
             type="password"
             id="password"
@@ -38,6 +43,7 @@ function Login() {
             onChange={(e) => setPassword(e.target.value)}
             required
           />
+          <label htmlFor="password">رمز عبور</label>
         </div>
         <button type="submit">Login</button>
       </form>

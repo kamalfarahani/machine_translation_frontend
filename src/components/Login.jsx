@@ -36,11 +36,16 @@ function Login() {
   return (
     <div className="login-container" dir="rtl">
       {/* <h2>Login</h2> */}
+      <div className="not-yet-container">
+
       <div className="not-yet">
         <p>تا کنون ثبت نام نکرده اید ؟</p>
         <button>ثبت نام کنید</button>
       </div>
-      <form onSubmit={handleSubmit}>
+      </div>
+      <form onSubmit={handleSubmit} className="loginForm">
+        <div className="formStuff">
+
       <div className="form-group">
         
       <label className="mdc-text-field mdc-text-field--outlined">
@@ -72,10 +77,21 @@ function Login() {
           )}
         </label>
       </div>
-      <div className="remember-me">
+      {/* <div className="remember-me">
         <input type="checkbox" id="remember-me" style={{ fontFamily: 'VazirMatn UI' }} />
         <label htmlFor="remember-me" style={{ fontFamily: 'VazirMatn UI' }}>مرا به خاطر بسپار</label>
+      </div> */}
+
+      <div id="inputPreview" dir="ltr">
+        <span className='vazir checkboxText'>مرا به خاطر بسپار</span>
+        <input name="rememberMe" id="demo_opt_1" type="checkbox" className="css-checkbox" />
+        <label className='csshide' for="demo_opt_1">Option 1</label>
       </div>
+        <button className="loginButton">
+          ورود
+        </button>
+        </div>
+
       </form>
     </div>
   );

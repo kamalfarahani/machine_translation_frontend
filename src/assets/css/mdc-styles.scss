@@ -4,31 +4,31 @@
 @use "@material/textfield";
 
 // Custom theme colors
-$mdc-theme-primary: #525252;
-$mdc-theme-on-primary: #525252;
+$mdc-theme-primary: #2F3131;
+$mdc-theme-on-primary: #2F3131;
 
 @include textfield.core-styles;
 
 .mdc-text-field--focused:not(.mdc-text-field--disabled) {
   .mdc-floating-label {
-    color: #525252 !important;
+    color: #2F3131 !important;
   }
   
   .mdc-notched-outline__leading,
   .mdc-notched-outline__notch,
   .mdc-notched-outline__trailing {
-    border-color: #525252 !important;
+    border-color: #2F3131 !important;
   }
 }
 
 .mdc-text-field:not(.mdc-text-field--disabled) .mdc-text-field__input {
-  color: #525252;
+  color: #2F3131;
   font-weight: 300;
   font-family: "VazirMatn UI", sans-serif;
 }
 
 .mdc-text-field:not(.mdc-text-field--disabled) .mdc-floating-label {
-  color: #525252;
+  color: #2F3131;
 }
 
 .mdc-text-field--outlined .mdc-notched-outline__leading {
@@ -46,6 +46,6 @@ $mdc-theme-on-primary: #525252;
   transform: translateY(-50%);
   cursor: pointer;
   font-size: 20px;
-  color: #525252;
+  color: #2F3131;
   z-index: 1;
 }

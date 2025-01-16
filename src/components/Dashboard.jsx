@@ -1,0 +1,84 @@
+import React, { useState, useEffect } from 'react';
+import axios from 'axios';
+import Cookies from 'js-cookie';
+import { useNavigate } from 'react-router-dom';
+import '../assets/css/dashboard.css';
+
+const Dashboard = () => {
+  const [profileData, setProfileData] = useState(null);
+  const [error, setError] = useState(null);
+  const navigate = useNavigate();
+
+  useEffect(() => {
+    const fetchProfileData = async () => {
+      try {
+        const accessToken = Cookies.get('access_token');
+        if (!accessToken) {
+          navigate('/login');
+          return;
+        }
+
+        const response = await axios.get(`${import.meta.env.VITE_API_URL}/profile`, {
+          headers: {
+            'Authorization': `Bearer ${accessToken}`
+          }
+        });
+
+        setProfileData(response.data);
+      } catch (err) {
+        setError(err.message);
+        if (err.response?.status === 401) {
+          navigate('/login');
+        }
+      }
+    };
+
+    fetchProfileData();
+  }, [navigate]);
+
+  if (error) {
+    return (
+      <div className="dashboard-container">
+        <p className="error-message">Error: {error}</p>
+      </div>
+    );
+  }
+
+  if (!profileData) {
+    return (
+      <div className="dashboard-container">
+        <p className="loading-message">Loading...</p>
+      </div>
+    );
+  }
+
+  return (
+    <div className="dashboard-container">
+      <div className="profile-card">
+        <div className="profile-grid">
+          <div className="profile-image-container">
+            <img
+              src={profileData.photo}
+              alt={profileData.name}
+              className="profile-image"
+            />
+          </div>
+          <div className="profile-info">
+            <h1 className="profile-name">{profileData.name}</h1>
+            <p className="profile-detail">
+              Personal Code: {profileData['personal code']}
+            </p>
+            <p className="profile-detail">
+              Language: {profileData.language}
+            </p>
+            <p className="profile-detail">
+              Last Login: {profileData['last login']}
+            </p>
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+};
+
+export default Dashboard;

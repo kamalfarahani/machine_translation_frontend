@@ -14,12 +14,30 @@ function Login() {
   const [showPassword, setShowPassword] = useState(false);
   const navigate = useNavigate();
 
-  const handleSubmit = (e) => {
+  const handleSubmit = async (e) => {
     e.preventDefault();
-    // Add your login logic here
-    console.log('Login attempt with:', { email, password });
-    // After successful login, you can navigate to another route
-    // navigate('/dashboard');
+    try {
+      const response = await fetch(`${import.meta.env.VITE_API_URL}/login`, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({ username: email, password }),
+      });
+
+      if (response.ok) {
+        const data = await response.json();
+        // Set the access token as a cookie
+        document.cookie = `access_token=${data.access_token}; path=/`;
+        // Navigate to dashboard or home page after successful login
+        navigate('/dashboard');
+      } else {
+        // Handle login error
+        console.error('Login failed');
+      }
+    } catch (error) {
+      console.error('Error during login:', error);
+    }
   };
 
   const togglePasswordVisibility = () => {

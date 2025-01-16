@@ -1,8 +1,10 @@
 import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
+import Swal from 'sweetalert2';
 import "../assets/css/login.css";
 import "../assets/css/mdc-styles.scss";
 import '../assets/fonts/vazir.css';
+import '../assets/css/sweet-alert-custom.css';
 import {MDCTextField} from '@material/textfield';
 import { useEffect } from 'react';
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
@@ -29,14 +31,60 @@ function Login() {
         const data = await response.json();
         // Set the access token as a cookie
         document.cookie = `access_token=${data.access_token}; path=/`;
-        // Navigate to dashboard or home page after successful login
+        
+        // Show success message
+        await Swal.fire({
+          toast: true,
+          position: 'top-end',
+          icon: 'success',
+          title: 'ورود موفق',
+          text: 'در حال انتقال به داشبورد...',
+          timer: 3000,
+          timerProgressBar: true,
+          showConfirmButton: false,
+          customClass: {
+            title: 'swal-persian',
+            content: 'swal-persian',
+            popup: 'swal-persian'
+          }
+        });
+        
+        // Navigate to dashboard after showing the message
         navigate('/dashboard');
       } else {
-        // Handle login error
-        console.error('Login failed');
+        // Show error message
+        Swal.fire({
+          toast: true,
+          position: 'top-end',
+          icon: 'error',
+          title: 'خطا در ورود',
+          text: 'نام کاربری یا رمز عبور اشتباه است',
+          timer: 3000,
+          timerProgressBar: true,
+          showConfirmButton: false,
+          customClass: {
+            title: 'swal-persian',
+            content: 'swal-persian',
+            popup: 'swal-persian'
+          }
+        });
       }
     } catch (error) {
-      console.error('Error during login:', error);
+      Swal.fire({
+        toast: true,
+        position: 'top-end',
+        icon: 'error',
+        title: 'خطا در ارتباط',
+        text: 'لطفا اتصال اینترنت خود را بررسی کنید',
+        timer: 3000,
+        timerProgressBar: true,
+        showConfirmButton: false,
+        customClass: {
+          title: 'swal-persian',
+          content: 'swal-persian',
+          popup: 'swal-persian'
+        }
+      });
     }
   };
 

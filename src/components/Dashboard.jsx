@@ -36,6 +36,11 @@ const Dashboard = () => {
     fetchProfileData();
   }, [navigate]);
 
+  const handleLogout = () => {
+    Cookies.remove('access_token');
+    navigate('/login');
+  };
+
   if (error) {
     return (
       <div className="dashboard-container">
@@ -74,6 +79,9 @@ const Dashboard = () => {
             <p className="profile-detail">
               Last Login: {profileData['last login']}
             </p>
+            <button onClick={handleLogout} className="logout-button">
+              Logout
+            </button>
           </div>
         </div>
       </div>

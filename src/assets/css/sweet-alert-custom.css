@@ -1,0 +1,25 @@
+.swal-persian {
+    font-family: 'VazirMatn UI', sans-serif !important;
+    direction: rtl !important;
+}
+
+.swal2-popup {
+    font-size: 1rem !important;
+}
+
+.swal2-styled.swal2-confirm {
+    background-color: #4CAF50 !important;
+    padding: 8px 24px !important;
+}
+
+.swal2-toast.swal2-icon-success {
+    border-right: 4px solid #4CAF50 !important;
+}
+
+.swal2-toast.swal2-icon-error {
+    border-right: 4px solid #F44336 !important;
+}
+
+.swal2-timer-progress-bar {
+    background: rgba(0, 0, 0, 0.2) !important;
+}

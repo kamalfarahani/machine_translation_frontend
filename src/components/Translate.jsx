@@ -120,13 +120,14 @@ const Translate = () => {
           ) : error ? (
             <div>Error: {error}</div>
           ) : (
-            messages.map((msg) => (
+            messages.map((msg, index) => (
               <MessageCard
                 key={msg.id}
                 message={msg.message}
                 sender={msg.sender}
                 chatId={selectedChat?.chat_id}
                 messageId={msg.id}
+                isLastMessage={index === messages.length - 1}
               />
             ))
           )}

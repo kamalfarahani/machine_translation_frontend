@@ -56,4 +56,22 @@
     background: white !important;
 }
 
+/* Styles for last message */
+.message-card.last-message .message-options {
+    z-index: 1000;
+}
 
+.message-card.last-message .message-menu {
+    bottom: auto;
+    top: 100%;
+    background: white;
+    border-radius: 8px;
+    box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+    width: max-content;
+    z-index: 1001;
+}
+
+/* fix last message context menu bug */
+.last-message.received>.message-options>.message-menu {
+    top: -80px !important;
+}

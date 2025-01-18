@@ -4,7 +4,7 @@ import '../assets/css/messagecard.css';
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
 import { faCopy, faThumbsUp, faThumbsDown } from '@fortawesome/free-solid-svg-icons';
 
-const MessageCard = ({ message, sender, chatId, messageId }) => {
+const MessageCard = ({ message, sender, chatId, messageId, isLastMessage }) => {
   const [showMenu, setShowMenu] = useState(false);
   const menuRef = useRef(null);
 
@@ -41,7 +41,7 @@ const MessageCard = ({ message, sender, chatId, messageId }) => {
 
   return (
     <div 
-      className={`message-card ${sender.toLowerCase() === "you" ? 'sent' : 'received'}`}
+      className={`message-card ${sender.toLowerCase() === "you" ? 'sent' : 'received'} ${isLastMessage ? 'last-message' : ''}`}
       data-chat-id={chatId}
       data-message-id={messageId}
     >

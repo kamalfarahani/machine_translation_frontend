@@ -2,15 +2,8 @@ import React, { useState, useEffect, useRef } from 'react';
 import '../assets/css/translate.css';
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
 import { faAnglesLeft, faAnglesRight, faRotate, faBars, faXmark, faHome } from '@fortawesome/free-solid-svg-icons';
-
-const MessageCard = ({ message, sender }) => {
-  return (
-    <div className={`message-card ${sender.toLowerCase() === "you" ? 'sent' : 'received'}`}>
-      {/* <div className="message-sender">{sender}</div> */}
-      <div className="message-content">{message}</div>
-    </div>
-  );
-};
+import MessageCard from './MessageCard';
+import TranslateSplash from './TranslateSplash';
 
 const RecentChatItem = ({ name, lastMessage, timestamp, onClick }) => {
   return (
@@ -120,7 +113,9 @@ const Translate = () => {
     <div className="translate-container">
       <div className="chat-section">
         <div className="chat-messages" ref={chatContainerRef}>
-          {isLoading ? (
+          {selectedChat === null ? (
+            <TranslateSplash />
+          ) : isLoading ? (
             <div>Loading...</div>
           ) : error ? (
             <div>Error: {error}</div>
@@ -130,6 +125,8 @@ const Translate = () => {
                 key={msg.id}
                 message={msg.message}
                 sender={msg.sender}
+                chatId={selectedChat?.chat_id}
+                messageId={msg.id}
               />
             ))
           )}

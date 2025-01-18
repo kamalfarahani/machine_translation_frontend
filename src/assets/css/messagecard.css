@@ -1,0 +1,59 @@
+.message-options {
+    position: absolute !important;
+    top: 0px;
+    width: 20px;
+    height: 20px;
+    border-radius: 50px;
+    font-size: 0.9rem;
+}
+.message-options.right {
+    right: -34px;
+    background: rgb(0,0,0);
+}
+.message-options.left {
+    left: -34px;
+    background: rgb(255,255,255);
+}
+
+.message-options >div {
+    direction: rtl;
+    color: black;
+}
+
+.message-options.left > div {
+    position: absolute !important;
+    top: 0 !important;
+    left: -94px !important;
+}
+
+.message-options.right > div {
+    position: absolute !important;
+    top: 0 !important;
+    right: -104px !important;
+}
+
+.message-options > div > div:hover {
+    background: rgb(224,224,224) !important;
+    transform: scale(1.05);
+    border-radius: 10px;
+}
+
+.message-options > div > div:nth-child(2) {
+    color: green !important;
+}
+
+.message-options > div > div:nth-child(3) {
+    color: red;
+}
+
+.message-options > div > div {
+    text-align: center;
+}
+
+.message-options > div {
+    z-index: 99;
+    border-radius: 10px;
+    background: white !important;
+}
+
+

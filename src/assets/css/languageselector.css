@@ -1,0 +1,162 @@
+.language-selector {
+  position: relative;
+  display: inline-block;
+}
+
+.language-button {
+  background: #fff;
+  border: 1px solid #e0e0e0;
+  border-radius: 4px;
+  padding: 8px 12px;
+  font-size: 14px;
+  color: #333;
+  cursor: pointer;
+  transition: all 0.2s ease;
+  height: 36px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 120px;
+}
+
+.language-button:hover {
+  background: #f8f8f8;
+  border-color: #d0d0d0;
+}
+
+.language-button:active {
+  background: #f0f0f0;
+  transform: translateY(1px);
+}
+
+.language-popup {
+  position: absolute;
+  bottom: calc(100% + 5px);
+  left: 0;
+  background: white;
+  border-radius: 8px;
+  box-shadow: 0 2px 10px rgba(0, 0, 0, 0.1);
+  z-index: 1000;
+  min-width: 300px;
+  display: flex;
+  flex-direction: column;
+}
+
+.language-tabs {
+  display: flex;
+  border-bottom: 1px solid #eee;
+  padding: 0;
+  background: #f8f8f8;
+  border-radius: 8px 8px 0 0;
+  position: relative;
+  overflow: hidden;
+}
+
+.language-tabs .tab {
+  flex: 1;
+  padding: 12px;
+  border: none;
+  background: none;
+  cursor: pointer;
+  font-weight: 500;
+  color: #666;
+  transition: all 0.3s ease;
+  position: relative;
+  z-index: 1;
+}
+
+.language-tabs .tab.active {
+  color: #2196F3;
+}
+
+.language-tabs::after {
+  content: '';
+  position: absolute;
+  height: 100%;
+  width: 50%;
+  top: 0;
+  transition: transform 0.3s ease;
+  border-radius: 8px 8px 0 0;
+}
+
+.language-tabs[data-active-tab="source"]::after {
+  transform: translateX(0);
+  background: white;
+}
+
+.language-tabs[data-active-tab="target"]::after {
+  transform: translateX(100%);
+  background: #f0f0f0;
+}
+
+.languages-list {
+  max-height: 300px;
+  overflow-y: auto;
+}
+
+.language-item {
+  padding: 10px 15px;
+  cursor: pointer;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  transition: background-color 0.2s;
+}
+
+.language-item:hover {
+  background-color: #f5f5f5;
+}
+
+.language-item.selected {
+  background-color: #e3f2fd;
+  color: #2196F3;
+}
+
+.native-name {
+  font-weight: 500;
+}
+
+.name {
+  color: #666;
+  font-size: 0.9em;
+}
+
+.changeLanguage {
+  min-width: 150px;
+  text-align: center;
+}
+
+.native-name {
+  font-weight: 500;
+}
+
+.name {
+  color: #666;
+  font-size: 0.9em;
+}
+
+.changeLanguage {
+  min-width: 150px;
+  text-align: center;
+}
+
+.second-row > .west {
+  display: flex;
+  
+}
+
+.second-row > .west> div > .language-selector>button {
+  height: 40px !important;
+  background: white;
+  color: black;
+  border-radius: 20px;
+}
+
+.native-name {
+  color: rgb(219,0,64);
+  font-size: 0.8rem;
+}
+
+.second-row > .west > div > .language-selector {
+  font-family: "VazirMatn UI"
+}

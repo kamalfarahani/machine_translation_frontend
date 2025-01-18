@@ -4,6 +4,7 @@ import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
 import { faAnglesLeft, faAnglesRight, faRotate, faBars, faXmark, faHome } from '@fortawesome/free-solid-svg-icons';
 import MessageCard from './MessageCard';
 import TranslateSplash from './TranslateSplash';
+import LanguageSelector from './LanguageSelector';
 
 const RecentChatItem = ({ name, lastMessage, timestamp, onClick }) => {
   return (
@@ -26,6 +27,8 @@ const Translate = () => {
   const [isMenuCollapsed, setIsMenuCollapsed] = useState(false);
   const [recentChats, setRecentChats] = useState([]);
   const [selectedChat, setSelectedChat] = useState(null);
+  const [sourceLanguage, setSourceLanguage] = useState(null);
+  const [targetLanguage, setTargetLanguage] = useState(null);
   const chatContainerRef = useRef(null);
 
   const scrollToBottom = () => {
@@ -107,6 +110,19 @@ const Translate = () => {
     }
   };
 
+  const handleLanguageSelect = ({ source, target }) => {
+    setSourceLanguage(source);
+    setTargetLanguage(target);
+  };
+
+  const handleLanguageSwap = () => {
+    if (sourceLanguage && targetLanguage) {
+      const temp = sourceLanguage;
+      setSourceLanguage(targetLanguage);
+      setTargetLanguage(temp);
+    }
+  };
+
   return (
     <div className="translate-page">
 
@@ -143,8 +159,16 @@ const Translate = () => {
           />
           <div className="second-row" dir="ltr">
             <div className="west">
-              <button className='changeLanguage'>فارسی به انگلیسی</button>
-              <button className="fastChange"><FontAwesomeIcon icon={faRotate} /></button>
+              <button className='changeLanguage'>
+                <LanguageSelector 
+                  onLanguageSelect={handleLanguageSelect}
+                  initialSource={sourceLanguage}
+                  initialTarget={targetLanguage}
+                />
+              </button>
+              <button className="fastChange" onClick={handleLanguageSwap} title="تغییر جهت ترجمه">
+                <FontAwesomeIcon icon={faRotate} />
+              </button>
 
             </div>
             <button className="translateButton" onClick={handleSendMessage}>ترجمه</button>

@@ -1,11 +1,11 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import '../assets/css/translate.css';
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
 import { faAnglesLeft, faAnglesRight, faRotate, faBars, faXmark, faHome } from '@fortawesome/free-solid-svg-icons';
 
 const MessageCard = ({ message, sender }) => {
   return (
-    <div className={`message-card ${sender=="You" ? 'sent' : 'received'}`}>
+    <div className={`message-card ${sender.toLowerCase() === "you" ? 'sent' : 'received'}`}>
       {/* <div className="message-sender">{sender}</div> */}
       <div className="message-content">{message}</div>
     </div>
@@ -26,20 +26,73 @@ const RecentChatItem = ({ name, lastMessage, timestamp, onClick }) => {
 };
 
 const Translate = () => {
-  const [messages, setMessages] = useState([
-    { id: 1, sender: 'You', message: 'Hello! How are you?'},
-    { id: 2, sender: 'Assistant', message: 'I\'m doing great! How can I help you today?' },
-    { id: 3, sender: 'You', message: 'Can you help me translate something to Spanish?' },
-  ]);
-
+  const [messages, setMessages] = useState([]);
+  const [isLoading, setIsLoading] = useState(false);
+  const [error, setError] = useState(null);
   const [inputMessage, setInputMessage] = useState('');
   const [isMenuCollapsed, setIsMenuCollapsed] = useState(false);
+  const [recentChats, setRecentChats] = useState([]);
+  const [selectedChat, setSelectedChat] = useState(null);
+  const chatContainerRef = useRef(null);
 
-  const recentChats = [
-    { id: 1, name: 'Spanish Translation', lastMessage: 'Can you help me translate...' ,timestamp: "1369-01-20"},
-    { id: 2, name: 'French Practice', lastMessage: 'Bonjour! Comment allez-vous?', timestamp: "1400-10-25" },
-    { id: 3, name: 'German Lessons', lastMessage: 'Danke schön!', timestamp: "1403-12-31" },
-  ];
+  const scrollToBottom = () => {
+    if (chatContainerRef.current) {
+      chatContainerRef.current.scrollTop = chatContainerRef.current.scrollHeight;
+    }
+  };
+
+  useEffect(() => {
+    scrollToBottom();
+  }, [messages]);
+
+  const fetchChatMessages = async (chatId) => {
+    setIsLoading(true);
+    setError(null);
+    try {
+      const response = await fetch(`${import.meta.env.VITE_API_URL}/openchat?chat_id=${chatId}`);
+      const data = await response.json();
+      
+      if (data.status === 'success') {
+        setMessages(data.messages);
+      } else {
+        setError('Failed to load chat messages');
+      }
+    } catch (err) {
+      setError('Error fetching chat messages');
+      console.error('Error:', err);
+    } finally {
+      setIsLoading(false);
+    }
+  };
+
+  const handleChatClick = (chat) => {
+    setSelectedChat(chat);
+    fetchChatMessages(chat.chat_id);
+  };
+
+  useEffect(() => {
+    const fetchChats = async () => {
+      try {
+        const response = await fetch(import.meta.env.VITE_API_URL + '/chats');
+        const data = await response.json();
+        
+        // Transform the data to match our component's format
+        const transformedChats = Object.entries(data).map(([index, chat]) => ({
+          id: parseInt(index),
+          chat_id: chat.chat_id,
+          name: chat.title,
+          lastMessage: chat.latest,
+          timestamp: chat.timestamp
+        }));
+        
+        setRecentChats(transformedChats);
+      } catch (error) {
+        console.error('Error fetching chats:', error);
+      }
+    };
+
+    fetchChats();
+  }, []);
 
   const handleSendMessage = () => {
     if (inputMessage.trim()) {
@@ -47,7 +100,7 @@ const Translate = () => {
         ...messages,
         {
           id: messages.length + 1,
-          sender: 'You',
+          sender: 'you',
           message: inputMessage
         },
       ]);
@@ -66,14 +119,20 @@ const Translate = () => {
 
     <div className="translate-container">
       <div className="chat-section">
-        <div className="chat-messages">
-          {messages.map((msg) => (
-            <MessageCard
-              key={msg.id}
-              message={msg.message}
-              sender={msg.sender}
-            />
-          ))}
+        <div className="chat-messages" ref={chatContainerRef}>
+          {isLoading ? (
+            <div>Loading...</div>
+          ) : error ? (
+            <div>Error: {error}</div>
+          ) : (
+            messages.map((msg) => (
+              <MessageCard
+                key={msg.id}
+                message={msg.message}
+                sender={msg.sender}
+              />
+            ))
+          )}
         </div>
         <div className="chat-input">
           <input
@@ -113,7 +172,7 @@ const Translate = () => {
               name={chat.name}
               timestamp={chat.timestamp}
               lastMessage={chat.lastMessage}
-              onClick={() => {}}
+              onClick={() => handleChatClick(chat)}
             />
           ))}
         </div>

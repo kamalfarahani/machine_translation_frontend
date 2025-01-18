@@ -1,7 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import axios from 'axios';
 import Cookies from 'js-cookie';
-import { useNavigate } from 'react-router-dom';
+import { useNavigate, Link } from 'react-router-dom';
 import '../assets/css/dashboard.css';
 
 const Dashboard = () => {
@@ -79,6 +79,9 @@ const Dashboard = () => {
             <p className="profile-detail">
               Last Login: {profileData['last login']}
             </p>
+            <Link to="/translate" className="translate-link">
+              Go to Translation Chat
+            </Link>
             <button onClick={handleLogout} className="logout-button">
               Logout
             </button>

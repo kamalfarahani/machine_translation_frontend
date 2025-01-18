@@ -120,6 +120,7 @@ const Translate = () => {
       const temp = sourceLanguage;
       setSourceLanguage(targetLanguage);
       setTargetLanguage(temp);
+      // console.log("src: "+sourceLanguage.name + " t: "+targetLanguage.name);
     }
   };
 
@@ -159,13 +160,14 @@ const Translate = () => {
           />
           <div className="second-row" dir="ltr">
             <div className="west">
-              <button className='changeLanguage'>
+              {/* <button className='changeLanguage'> */}
                 <LanguageSelector 
+                className="languageChanger"
                   onLanguageSelect={handleLanguageSelect}
                   initialSource={sourceLanguage}
                   initialTarget={targetLanguage}
                 />
-              </button>
+              {/* </button> */}
               <button className="fastChange" onClick={handleLanguageSwap} title="تغییر جهت ترجمه">
                 <FontAwesomeIcon icon={faRotate} />
               </button>

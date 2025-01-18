@@ -69,6 +69,16 @@
   color: #2196F3;
 }
 
+.language-tabs .tab[aria-disabled="true"] {
+  opacity: 0.5;
+  cursor: not-allowed;
+  color: #999;
+}
+
+.language-tabs .tab[aria-disabled="true"]:hover {
+  background: none;
+}
+
 .language-tabs::after {
   content: '';
   position: absolute;
@@ -92,6 +102,34 @@
 .languages-list {
   max-height: 300px;
   overflow-y: auto;
+  scrollbar-width: thin;  /* For Firefox */
+  scrollbar-color: rgba(155, 155, 155, 0.5) transparent;  /* For Firefox */
+  scroll-behavior: smooth;
+}
+
+.languages-list::-webkit-scrollbar {
+  width: 8px;
+}
+
+.languages-list::-webkit-scrollbar-track {
+  background: transparent;
+  border-radius: 10px;
+}
+
+.languages-list::-webkit-scrollbar-thumb {
+  background-color: rgba(155, 155, 155, 0.5);
+  border-radius: 10px;
+  border: 2px solid transparent;
+  background-clip: padding-box;
+}
+
+.languages-list::-webkit-scrollbar-thumb:hover {
+  background-color: rgba(155, 155, 155, 0.8);
+}
+
+.languages-list::-webkit-scrollbar-thumb:vertical:active,
+.languages-list::-webkit-scrollbar-thumb:vertical:hover {
+  min-height: 30px;
 }
 
 .language-item {
@@ -145,11 +183,12 @@
   
 }
 
-.second-row > .west> div > .language-selector>button {
+.second-row > .west> .language-selector> .language-button {
   height: 40px !important;
   background: white;
   color: black;
   border-radius: 20px;
+  margin-right: 5px;
 }
 
 .native-name {
@@ -157,6 +196,6 @@
   font-size: 0.8rem;
 }
 
-.second-row > .west > div > .language-selector {
+.second-row > .west> .language-selector {
   font-family: "VazirMatn UI"
 }

@@ -97,8 +97,12 @@ const LanguageSelector = ({ onLanguageSelect, initialSource, initialTarget }) =>
               className={`tab ${activeTab === 'target' ? 'active' : ''}`}
               onClick={(e) => {
                 e.preventDefault();
-                setActiveTab('target');
+                if (sourceLanguage) {
+                  setActiveTab('target');
+                }
               }}
+              aria-disabled={!sourceLanguage}
+              title={!sourceLanguage ? "ابتدا زبان مبدا را انتخاب کنید" : ""}
             >
               زبان مقصد
             </button>
@@ -119,7 +123,7 @@ const LanguageSelector = ({ onLanguageSelect, initialSource, initialTarget }) =>
                       : ''
                   }`}
                   onClick={() => {
-                    console.log('Language item clicked:', language);
+                    // console.log('Language item clicked:', language);
                     handleLanguageSelect(language);
                   }}
                 >

@@ -51,9 +51,14 @@
 }
 
 .message-options > div {
-    z-index: 99;
+    z-index: 1001;
     border-radius: 10px;
     background: white !important;
+}
+
+.message-content, .recent-chat-preview {
+    unicode-bidi: plaintext;
+    text-align: start;
 }
 
 /* Styles for last message */

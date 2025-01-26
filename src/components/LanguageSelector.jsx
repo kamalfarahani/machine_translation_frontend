@@ -12,9 +12,18 @@ const LanguageSelector = ({ onLanguageSelect, initialSource, initialTarget }) =>
   useEffect(() => {
     const fetchLanguages = async () => {
       try {
-        const response = await fetch(`${import.meta.env.VITE_API_URL}/languages`);
+        const accessToken = document.cookie
+          .split('; ')
+          .find(row => row.startsWith('access_token='))
+          ?.split('=')[1];
+
+        const response = await fetch(`${import.meta.env.VITE_API_URL}/translate/languages/`, {
+          headers: {
+            'Authorization': `Bearer ${accessToken}`
+          }
+        });
         const data = await response.json();
-        setLanguages(data.languages);
+        setLanguages(data);
       } catch (error) {
         console.error('Error fetching languages:', error);
       }
@@ -63,8 +72,8 @@ const LanguageSelector = ({ onLanguageSelect, initialSource, initialTarget }) =>
 
   const getDisplayText = () => {
     if (!sourceLanguage && !targetLanguage) return 'انتخاب زبان';
-    if (sourceLanguage && !targetLanguage) return `${sourceLanguage.name} به `;
-    return `${sourceLanguage.name} به ${targetLanguage.name}`;
+    if (sourceLanguage && !targetLanguage) return `${sourceLanguage.name} to `;
+    return `${sourceLanguage.name} to ${targetLanguage.name}`;
   };
 
   const handleButtonClick = () => {
@@ -122,12 +131,8 @@ const LanguageSelector = ({ onLanguageSelect, initialSource, initialTarget }) =>
                       ? 'selected'
                       : ''
                   }`}
-                  onClick={() => {
-                    // console.log('Language item clicked:', language);
-                    handleLanguageSelect(language);
-                  }}
+                  onClick={() => handleLanguageSelect(language)}
                 >
-                  <span className="native-name">{language.native_name}</span>
                   <span className="name">{language.name}</span>
                 </div>
               ))}

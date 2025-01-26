@@ -452,3 +452,34 @@ body {
     outline: none !important;
     border: none;
 }
+
+
+
+.chatName {
+  width: 100%;
+  unicode-bidi: plaintext;
+  text-align: start;
+
+}
+
+.chatTime {
+  padding: 4px 0 0 0;
+  color: black;
+  font-size: 0.8rem;
+}
+
+.buttBar {
+/*     align-content: center; */
+  
+/*     direction: rtl; */
+  display: flex;
+  justify-content: space-between;
+}
+
+.chatLang {
+  color: white;
+  background: red;
+  font-size: 0.8rem;
+  border-radius: 10px;
+  padding: 2px 4px 0px 4px;
+}

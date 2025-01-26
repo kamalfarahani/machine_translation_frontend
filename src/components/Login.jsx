@@ -19,7 +19,7 @@ function Login() {
   const handleSubmit = async (e) => {
     e.preventDefault();
     try {
-      const response = await fetch(`${import.meta.env.VITE_API_URL}/login`, {
+      const response = await fetch(`${import.meta.env.VITE_API_URL}/auth/token/`, {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
@@ -30,7 +30,7 @@ function Login() {
       if (response.ok) {
         const data = await response.json();
         // Set the access token as a cookie
-        document.cookie = `access_token=${data.access_token}; path=/`;
+        document.cookie = `access_token=${data.access}; path=/`;
         
         // Show success message
         await Swal.fire({

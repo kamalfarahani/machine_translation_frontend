@@ -4,7 +4,7 @@ import MessageCard from './MessageCard';
 
 const TranslateSplash = () => {
   const welcomeMessage = {
-    message: ".سلام حالتون چطوره ؟ لطفا متن مورد نظرتون رو برای ترجمه بفرستین",
+    message: "سلام حالتون چطوره ? لطفا یکی از از صفحات قبلی را انتخاب یا صفحه ی جدیدی را جهت ترجمه ایجاد نمایید",
     sender: "assistant",
     chatId: "welcome",
     messageId: "welcome-msg"

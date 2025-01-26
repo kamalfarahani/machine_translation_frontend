@@ -1,11 +1,12 @@
 import React, { useState, useEffect, useRef } from 'react';
 import '../assets/css/translate.css';
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
-import { faAnglesLeft, faAnglesRight, faRotate, faBars, faXmark, faHome } from '@fortawesome/free-solid-svg-icons';
+import { faAnglesLeft, faAnglesRight, faRotate, faBars, faXmark, faHome, faPlus } from '@fortawesome/free-solid-svg-icons';
 import MessageCard from './MessageCard';
 import TranslateSplash from './TranslateSplash';
 import LanguageSelector from './LanguageSelector';
 import { transformTranslationResponse, formatMessagesForDisplay } from '../adapters/TranslationAdapter';
+import Swal from "sweetalert2";
 
 const RecentChatItem = ({ name, lastMessage, timestamp, onClick }) => {
   return (
@@ -36,7 +37,11 @@ const Translate = () => {
   const [targetLanguage, setTargetLanguage] = useState(null);
   const [languages, setLanguages] = useState([]);
   const [pendingId, setPendingId] = useState(null);
+  const [recentChatsOpacity, setRecentChatsOpacity] = useState(100);
   const chatContainerRef = useRef(null);
+  const pageMakerButton = useRef(null);
+  const [isPageMakerDisabled, setIsPageMakerDisabled] = useState(false);
+
 
   const scrollToBottom = () => {
     if (chatContainerRef.current) {
@@ -82,8 +87,19 @@ const Translate = () => {
     }
   };
 
+  const makeNewPage = () => {
+    // setMessages([]);
+    setSelectedChat(null);
+  }
+
   const handleChatClick = (chat) => {
     setSelectedChat(chat);
+    const from = languages.find((item) => item.id === chat.fromLanguage);
+    const to = languages.find((item) => item.id === chat.toLanguage);
+
+    setSourceLanguage(from);
+    setTargetLanguage(to);
+    // console.log(chat);
     fetchChatMessages(chat.chat_id);
   };
 
@@ -110,40 +126,44 @@ const Translate = () => {
     fetchLanguages();
   }, []);
 
-  useEffect(() => {
-    const fetchChats = async () => {
-      try {
-        const accessToken = document.cookie
-          .split('; ')
-          .find(row => row.startsWith('access_token='))
-          ?.split('=')[1];
+  const fetchChats = async () => {
+    try {
+      const accessToken = document.cookie
+        .split('; ')
+        .find(row => row.startsWith('access_token='))
+        ?.split('=')[1];
 
-        const response = await fetch(`${import.meta.env.VITE_API_URL}/translate/pages/`, {
-          headers: {
-            'Authorization': `Bearer ${accessToken}`
-          }
-        });
-        const data = await response.json();
+      const response = await fetch(`${import.meta.env.VITE_API_URL}/translate/pages/`, {
+        headers: {
+          'Authorization': `Bearer ${accessToken}`
+        }
+      });
+      const data = await response.json();
+      
+      // Transform the data to match our component's format
+      const transformedChats = data.map(chat => {
+        const fromLanguage = languages.find(lang => lang.id === chat.from_language)?.name || 'Unknown';
+        const toLanguage = languages.find(lang => lang.id === chat.to_language)?.name || 'Unknown';
         
-        // Transform the data to match our component's format
-        const transformedChats = data.map(chat => {
-          const fromLanguage = languages.find(lang => lang.id === chat.from_language)?.name || 'Unknown';
-          const toLanguage = languages.find(lang => lang.id === chat.to_language)?.name || 'Unknown';
-          
-          return {
-            id: chat.id,
-            chat_id: chat.id,
-            name: chat.title,
-            lastMessage: `${fromLanguage} to ${toLanguage}`,
-            timestamp: formatDate(chat.created_at)
-          };
-        });
-        
-        setRecentChats(transformedChats);
-      } catch (error) {
-        console.error('Error fetching chats:', error);
-      }
-    };
+        return {
+          id: chat.id,
+          chat_id: chat.id,
+          name: chat.title,
+          lastMessage: `${fromLanguage} to ${toLanguage}`,
+          timestamp: formatDate(chat.created_at),
+          fromLanguage: chat.from_language,
+          toLanguage: chat.to_language
+        };
+      });
+      
+      setRecentChats(transformedChats.reverse());
+    } catch (error) {
+      console.error('Error fetching chats:', error);
+    }
+  };
+
+  useEffect(() => {
+    
 
     // Only fetch chats if we have languages loaded
     if (languages.length > 0) {
@@ -213,6 +233,9 @@ const Translate = () => {
 
       const data = await response.json();
       setPendingId(data.id);
+      setInterval(()=> {
+        scrollToBottom();
+      },300);
     } catch (error) {
       setError('Failed to send translation request');
       console.error('Translation request error:', error);
@@ -336,7 +359,11 @@ const Translate = () => {
 
   const handleKeyPress = (e) => {
     if (e.key === 'Enter') {
-      handleSendMessage();
+      if( selectedChat == null ) {
+        handleNewPage();
+      } else {
+        handleSendMessage();
+      }
     }
   };
 
@@ -353,6 +380,123 @@ const Translate = () => {
       // console.log("src: "+sourceLanguage.name + " t: "+targetLanguage.name);
     }
   };
+
+  const handleNewPage = async () => {
+    // console.log("ran");
+    if(sourceLanguage == null || targetLanguage == null ) {
+      Swal.fire({
+        toast: true,
+        position: 'top-end',
+        icon: 'error',
+        title: 'زبان نامشخص',
+        text: 'لطفا زبان مبدا و مقصد را انتخاب نمایید!',
+        timer: 3000,
+        timerProgressBar: true,
+        showConfirmButton: false,
+        customClass: {
+          title: 'swal-persian',
+          content: 'swal-persian',
+          popup: 'swal-persian'
+        }
+      });
+      // console.log("nolang");
+    } else if (inputMessage == null || inputMessage.length < 4) {
+      Swal.fire({
+        toast: true,
+        position: 'top-end',
+        icon: 'error',
+        title: 'عنوان نامعتبر',
+        text: 'عنوان شما باید بیش از سه حرف باشد',
+        timer: 3000,
+        timerProgressBar: true,
+        showConfirmButton: false,
+        customClass: {
+          title: 'swal-persian',
+          content: 'swal-persian',
+          popup: 'swal-persian'
+        }
+      });
+    } else {
+      setIsPageMakerDisabled(true);
+      setInterval(()=> {
+        setIsPageMakerDisabled(false);
+        // pageMakerButton.current.disabled = false;
+        // pageMakerButton.current.style.backgroundColor = 'red';
+      }, 1000);
+      try {
+        const accessToken = document.cookie
+          .split('; ')
+          .find(row => row.startsWith('access_token='))
+          ?.split('=')[1];
+
+        const response = await fetch(`${import.meta.env.VITE_API_URL}/translate/pages/`, {
+          method: 'POST',
+          headers: {
+            'Authorization': `Bearer ${accessToken}`,
+            'Content-Type': 'application/json'
+          },
+          body: JSON.stringify({
+            title: inputMessage,
+            from_language: sourceLanguage.id,
+            to_language: targetLanguage.id
+          })
+        });
+
+        if (response.status === 201) {
+          const data = await response.json();
+          console.log("Response data:", data);
+          const temp = {
+            id: data.id,
+            chat_id: data.id,
+            name: data.title,
+            timestamp: data.timestamp,
+            lastMessage: `${sourceLanguage.name} to ${targetLanguage.name}`
+          };
+          
+          setSelectedChat(temp);
+          setInputMessage('');
+          
+          console.log("Current chat set to:", data.id);
+          
+          Swal.fire({
+            toast: true,
+            position: 'top-end',
+            icon: 'success',
+            title: 'صفحه جدید ایجاد شد',
+            timer: 3000,
+            timerProgressBar: true,
+            showConfirmButton: false,
+            customClass: {
+              title: 'swal-persian',
+              content: 'swal-persian',
+              popup: 'swal-persian'
+            }
+          });
+
+        } else {
+          throw new Error('Failed to create new page');
+        }
+      } catch (error) {
+        Swal.fire({
+          toast: true,
+          position: 'top-end',
+          icon: 'error',
+          title: 'خطا در ایجاد صفحه',
+          text: 'لطفا دوباره تلاش کنید',
+          timer: 3000,
+          timerProgressBar: true,
+          showConfirmButton: false,
+          customClass: {
+            title: 'swal-persian',
+            content: 'swal-persian',
+            popup: 'swal-persian'
+          }
+        });
+      }
+      await fetchChats();
+
+    }
+  }
 
   return (
     <div className="translate-page">
@@ -397,9 +541,13 @@ const Translate = () => {
             dir="auto"
             value={inputMessage}
             onChange={(e) => setInputMessage(e.target.value)}
-            onKeyPress={handleKeyPress}
-            placeholder="...متن خود را وارد نمایید"
+            onKeyPress={ handleKeyPress}
+            placeholder={selectedChat==null ? "عنوان صفحه ی جدید را وارد نمایید": "...متن خود را وارد نمایید"}
           />
+          {/* <p>diag: {lang}</p> */}
+          {/* <button onClick={()=>{
+            console.log(languages);
+          }}>a</button> */}
           <div className="second-row" dir="ltr">
             <div className="west">
               {/* <button className='changeLanguage'> */}
@@ -408,30 +556,55 @@ const Translate = () => {
                   onLanguageSelect={handleLanguageSelect}
                   initialSource={sourceLanguage}
                   initialTarget={targetLanguage}
+                  disabled={selectedChat != null}
                 />
               {/* </button> */}
+              {selectedChat == null && (
               <button className="fastChange" onClick={handleLanguageSwap} title="تغییر جهت ترجمه">
                 <FontAwesomeIcon icon={faRotate} />
               </button>
+              )}
 
             </div>
-            <button className="translateButton" onClick={handleSendMessage}>ترجمه</button>
+            {selectedChat == null &&  
+              <button disabled={isPageMakerDisabled}
+              className="translateButton" onClick={handleNewPage} ref={pageMakerButton}>ایجاد صفحه</button>}
+
+            {selectedChat != null &&
+              <button className="translateButton" onClick={handleSendMessage}>ترجمه</button>            
+            }
           </div>
         </div>
       </div>
       <div className={`side-menu ${isMenuCollapsed ? 'collapsed' : ''}`}>
         <button 
           className="collapse-btn"
-          onClick={() => setIsMenuCollapsed(!isMenuCollapsed)}
+          onClick={() => {
+            setIsMenuCollapsed(!isMenuCollapsed);
+            if (!isMenuCollapsed) {
+              setRecentChatsOpacity(0);
+              setTimeout(() => {
+                let step = 1;
+                const interval = setInterval(() => {
+                  if (step < 10) {
+                    setRecentChatsOpacity((prev) => prev + 10);
+                    step++;
+                  } else {
+                    clearInterval(interval);
+                  }
+                }, 200);
+              }, 1200);
+            }
+          }}
         >
           <FontAwesomeIcon icon={isMenuCollapsed ? faBars : faXmark} />
         </button>
-
+        <button onClick={makeNewPage} className="plus-button "><FontAwesomeIcon icon={faPlus} /></button>
         <button className="profile-button"><img src="https://img.icons8.com/ios-filled/50/000000/user-male-circle.png" alt="" /></button>
         <button className="home-button"><FontAwesomeIcon icon={faHome} /></button>
         
         <hr />
-        <div className="recent-chats">
+        <div className="recent-chats" style={{ opacity: `${recentChatsOpacity}%` }}>
           {recentChats.map((chat) => (
             <RecentChatItem
               key={chat.id}

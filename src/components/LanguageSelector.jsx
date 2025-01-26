@@ -1,7 +1,7 @@
 import React, { useState, useEffect, useRef } from 'react';
 import '../assets/css/languageselector.css';
 
-const LanguageSelector = ({ onLanguageSelect, initialSource, initialTarget }) => {
+const LanguageSelector = ({ onLanguageSelect, initialSource, initialTarget, disabled }) => {
   const [languages, setLanguages] = useState([]);
   const [isOpen, setIsOpen] = useState(false);
   const [activeTab, setActiveTab] = useState('source');
@@ -86,8 +86,8 @@ const LanguageSelector = ({ onLanguageSelect, initialSource, initialTarget }) =>
   };
 
   return (
-    <div className="language-selector" ref={popupRef}>
-      <button className="language-button" onClick={handleButtonClick}>
+    <div className={`language-selector ${disabled ? 'disabled' : ''}`} ref={popupRef} disabled={disabled}>
+      <button className="language-button" onClick={handleButtonClick} disabled={disabled}>
         {getDisplayText()}
       </button>
       {isOpen && (

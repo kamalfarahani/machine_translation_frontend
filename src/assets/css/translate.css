@@ -431,12 +431,27 @@ body {
     border: none;
 }
 
+.plus-button {
+  background: white;
+  border-radius: 50px;
+  right: -43px;
+  position: absolute;
+  top: 135px;
+  color: rgb(60,59,59);
+  width: 38px;
+  height: 38px;
+  padding: 2px 0 0 1px;
+  margin: 0;
+  outline: none !important;
+  border: none;
+}
+
 .profile-button > img {
     width: 38px;
     height: 38px;
 }
 
-.home-button:hover {
+.home-button:hover, .plus-button:hover {
     padding: 2px 1px 0 0;
     transform: scale(1.1);
     transition: transform 0.3s ease;
@@ -474,6 +489,7 @@ body {
 /*     direction: rtl; */
   display: flex;
   justify-content: space-between;
+  padding-top: 4px;
 }
 
 .chatLang {
@@ -482,4 +498,24 @@ body {
   font-size: 0.8rem;
   border-radius: 10px;
   padding: 2px 4px 0px 4px;
+}
+
+  .side-menu{
+  padding: 10px 0px 10px 10px;
+
+  }
+
+.recent-chats {
+  overflow-x: hidden;
+  overflow-y: scroll;
+  scrollbar-width: thin;  /* For Firefox */
+  scrollbar-color: rgba(155, 155, 155, 0.5) transparent;  /* For Firefox */
+  scroll-behavior: smooth;  /* Add smooth scrolling */
+  height: 100%;
+}
+
+.language-selector.disabled > button {
+  cursor: not-allowed;
+  /* opacity: 0.5; */
+  /* pointer-events: none; */
 }

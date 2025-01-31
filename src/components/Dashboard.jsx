@@ -9,32 +9,32 @@ const Dashboard = () => {
   const [error, setError] = useState(null);
   const navigate = useNavigate();
 
-  useEffect(() => {
-    const fetchProfileData = async () => {
-      try {
-        const accessToken = Cookies.get('access_token');
-        if (!accessToken) {
-          navigate('/login');
-          return;
-        }
+  // useEffect(() => {
+  //   const fetchProfileData = async () => {
+  //     try {
+  //       const accessToken = Cookies.get('access_token');
+  //       if (!accessToken) {
+  //         navigate('/login');
+  //         return;
+  //       }
 
-        const response = await axios.get(`${import.meta.env.VITE_API_URL}/profile`, {
-          headers: {
-            'Authorization': `Bearer ${accessToken}`
-          }
-        });
+  //       const response = await axios.get(`${import.meta.env.VITE_API_URL}/profile`, {
+  //         headers: {
+  //           'Authorization': `Bearer ${accessToken}`
+  //         }
+  //       });
 
-        setProfileData(response.data);
-      } catch (err) {
-        setError(err.message);
-        if (err.response?.status === 401) {
-          navigate('/login');
-        }
-      }
-    };
+  //       setProfileData(response.data);
+  //     } catch (err) {
+  //       setError(err.message);
+  //       if (err.response?.status === 401) {
+  //         navigate('/login');
+  //       }
+  //     }
+  //   };
 
-    fetchProfileData();
-  }, [navigate]);
+  //   fetchProfileData();
+  // }, [navigate]);
 
   const handleLogout = () => {
     Cookies.remove('access_token');
@@ -49,46 +49,51 @@ const Dashboard = () => {
     );
   }
 
-  if (!profileData) {
-    return (
-      <div className="dashboard-container">
-        <p className="loading-message">Loading...</p>
-      </div>
-    );
-  }
+  // if (!profileData) {
+  //   return (
+  //     <div className="dashboard-container">
+  //       <p className="loading-message">Loading...</p>
+  //     </div>
+  //   );
+  // }
 
   return (
-    <div className="dashboard-container">
-      <div className="profile-card">
-        <div className="profile-grid">
-          <div className="profile-image-container">
-            <img
-              src={profileData.photo}
-              alt={profileData.name}
-              className="profile-image"
-            />
-          </div>
-          <div className="profile-info">
-            <h1 className="profile-name">{profileData.name}</h1>
-            <p className="profile-detail">
-              Personal Code: {profileData['personal code']}
-            </p>
-            <p className="profile-detail">
-              Language: {profileData.language}
-            </p>
-            <p className="profile-detail">
-              Last Login: {profileData['last login']}
-            </p>
-            <Link to="/translate" className="translate-link">
-              Go to Translation Chat
-            </Link>
-            <button onClick={handleLogout} className="logout-button">
-              Logout
-            </button>
-          </div>
-        </div>
-      </div>
-    </div>
+    // <div className="dashboard-container">
+    //   <div className="profile-card">
+    //     <div className="profile-grid">
+    //       <div className="profile-image-container">
+    //         <img
+    //           src={profileData.photo}
+    //           alt={profileData.name}
+    //           className="profile-image"
+    //         />
+    //       </div>
+    //       <div className="profile-info">
+    //         <h1 className="profile-name">{profileData.name}</h1>
+    //         <p className="profile-detail">
+    //           Personal Code: {profileData['personal code']}
+    //         </p>
+    //         <p className="profile-detail">
+    //           Language: {profileData.language}
+    //         </p>
+    //         <p className="profile-detail">
+    //           Last Login: {profileData['last login']}
+    //         </p>
+            <div className='simple-dash'>
+              <Link to="/translate" className="translate-link">
+                Go to Translation Chat
+              </Link>
+              <button className='logout-btn' onClick={handleLogout}>
+                Logout
+              </button>
+            </div>
+    //         <button onClick={handleLogout} className="logout-button">
+    //           Logout
+    //         </button>
+    //       </div>
+    //     </div>
+    //   </div>
+    // </div>
   );
 };
 

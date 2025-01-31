@@ -277,9 +277,10 @@ const Translate = () => {
             .find(row => row.startsWith('access_token='))
             ?.split('=')[1];
 
-          const response = await fetch(`${import.meta.env.VITE_API_URL}/translate/items/${pendingId}`, {
+          const response = await fetch(`${import.meta.env.VITE_API_URL}/translate/items/${pendingId}/`, {
             headers: {
               'Authorization': `Bearer ${accessToken}`
+              // 'Content-Type':'application/json'
             }
           });
           if (!response.ok) {

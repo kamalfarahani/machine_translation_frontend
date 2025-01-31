@@ -11,6 +11,7 @@ function App() {
         <Route path="/login" element={<Login />} />
         <Route path="/dashboard" element={<Dashboard />} />
         <Route path="/translate" element={<Translate />} />
+        <Route path="/translate/page/:pageId" element={<Translate />} />
         <Route path="/" element={<Login />} />
       </Routes>
     </Router>

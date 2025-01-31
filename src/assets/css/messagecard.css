@@ -38,12 +38,16 @@
     border-radius: 10px;
 }
 
-.message-options > div > div:nth-child(2) {
+.context-green > svg, .context-green {
     color: green !important;
 }
 
 .message-options > div > div:nth-child(3) {
     color: red;
+}
+
+.context-red > svg, .context-red {
+    color: red !important;
 }
 
 .message-options > div > div {

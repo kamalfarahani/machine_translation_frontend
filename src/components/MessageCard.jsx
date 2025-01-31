@@ -2,9 +2,10 @@ import React, { useState, useEffect, useRef } from 'react';
 import '../assets/css/translate.css';
 import '../assets/css/messagecard.css';
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
-import { faCopy, faThumbsUp, faThumbsDown } from '@fortawesome/free-solid-svg-icons';
+import { faCopy, faThumbsUp, faThumbsDown, faTrash, faRotate } from '@fortawesome/free-solid-svg-icons';
+import Swal from 'sweetalert2';
 
-const MessageCard = ({ message, sender, chatId, messageId, isLastMessage }) => {
+const MessageCard = ({ message, sender, chatId, messageId, isLastMessage, onDelete }) => {
   const [showMenu, setShowMenu] = useState(false);
   const menuRef = useRef(null);
 
@@ -28,6 +29,80 @@ const MessageCard = ({ message, sender, chatId, messageId, isLastMessage }) => {
     switch(option) {
       case 'copy':
         navigator.clipboard.writeText(message);
+        break;
+      case 'delete':
+        Swal.fire({
+          title: 'آیا مطمئن هستید؟',
+          text: "این پیام حذف خواهد شد!",
+          icon: 'warning',
+          showCancelButton: true,
+          confirmButtonColor: '#3085d6',
+          cancelButtonColor: '#d33',
+          confirmButtonText: 'بله، حذف کن!',
+          cancelButtonText: 'انصراف',
+          customClass: {
+            title: 'swal-persian',
+            content: 'swal-persian',
+            popup: 'swal-persian'
+          }
+        }).then(async (result) => {
+          if (result.isConfirmed) {
+            try {
+              let mess = 0;
+              if (sender == "Assistant") {
+                mess = messageId / 2;
+              } else {
+                mess = (messageId + 1)/2;
+              }
+              const accessToken = document.cookie
+                .split('; ')
+                .find(row => row.startsWith('access_token='))
+                ?.split('=')[1];
+
+              const response = await fetch(`${import.meta.env.VITE_API_URL}/translate/items/${mess}/`, {
+                method: 'DELETE',
+                headers: {
+                  'Authorization': `Bearer ${accessToken}`
+                }
+              });
+
+              if (response.ok) {
+                Swal.fire({
+                  toast: true,
+                  position: 'top-end',
+                  icon: 'success',
+                  title: 'پیام با موفقیت حذف شد',
+                  timer: 3000,
+                  timerProgressBar: true,
+                  showConfirmButton: false,
+                  customClass: {
+                    title: 'swal-persian',
+                    popup: 'swal-persian'
+                  }
+                });
+                onDelete(messageId, sender);
+              } else {
+                throw new Error('Failed to delete message');
+              }
+            } catch (error) {
+              Swal.fire({
+                toast: true,
+                position: 'top-end',
+                icon: 'error',
+                title: 'خطا در حذف پیام',
+                text: 'لطفا مجددا تلاش کنید',
+                timer: 3000,
+                timerProgressBar: true,
+                showConfirmButton: false,
+                customClass: {
+                  title: 'swal-persian',
+                  content: 'swal-persian',
+                  popup: 'swal-persian'
+                }
+              });
+            }
+          }
+        });
         break;
       case 'good':
         // Handle good feedback
@@ -71,6 +146,7 @@ const MessageCard = ({ message, sender, chatId, messageId, isLastMessage }) => {
               {sender.toLowerCase() !== "you" && (
                 <>
                   <div 
+                  className="context-green"
                     onClick={() => handleOptionClick('good')}
                     style={{ padding: '8px', cursor: 'pointer', display: 'flex', alignItems: 'center', gap: '8px' }}
                   >
@@ -82,8 +158,25 @@ const MessageCard = ({ message, sender, chatId, messageId, isLastMessage }) => {
                   >
                     <FontAwesomeIcon icon={faThumbsDown} /> بد بود
                   </div>
+                  
+                  <div 
+                    onClick={() => handleOptionClick('retranslate')}
+                    style={{ padding: '8px', cursor: 'pointer', display: 'flex', alignItems: 'center', gap: '8px' }}
+                  >
+                    <FontAwesomeIcon icon={faRotate} /> ترجمه مجدد
+                  </div>
+
                 </>
               )}
+              
+                  <div 
+                  className="context-red"
+                    onClick={() => handleOptionClick('delete')}
+                    style={{ padding: '8px', cursor: 'pointer', color:'red', display: 'flex', alignItems: 'center', gap: '8px' }}
+                  >
+                    <FontAwesomeIcon icon={faTrash} /> پاک کردن
+              </div>
+
             </div>
           )}
         </div>

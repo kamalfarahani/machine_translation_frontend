@@ -7,6 +7,7 @@ import TranslateSplash from './TranslateSplash';
 import LanguageSelector from './LanguageSelector';
 import { transformTranslationResponse, formatMessagesForDisplay } from '../adapters/TranslationAdapter';
 import Swal from "sweetalert2";
+import { useNavigate, useParams } from 'react-router-dom';
 
 const RecentChatItem = ({ name, lastMessage, timestamp, onClick }) => {
   return (
@@ -38,10 +39,12 @@ const Translate = () => {
   const [languages, setLanguages] = useState([]);
   const [pendingId, setPendingId] = useState(null);
   const [recentChatsOpacity, setRecentChatsOpacity] = useState(100);
+  const [urlLoading, setUrlLoading] = useState(false);
   const chatContainerRef = useRef(null);
   const pageMakerButton = useRef(null);
   const [isPageMakerDisabled, setIsPageMakerDisabled] = useState(false);
-
+  const navigate = useNavigate();
+  const { pageId } = useParams();
 
   const scrollToBottom = () => {
     if (chatContainerRef.current) {
@@ -50,7 +53,9 @@ const Translate = () => {
   };
 
   useEffect(() => {
-    scrollToBottom();
+
+      scrollToBottom();
+
   }, [messages]);
 
   const fetchChatMessages = async (pageId) => {
@@ -101,6 +106,7 @@ const Translate = () => {
     setTargetLanguage(to);
     // console.log(chat);
     fetchChatMessages(chat.chat_id);
+    navigate(`/translate/page/${chat.id}`);
   };
 
   const fetchLanguages = async () => {
@@ -163,7 +169,29 @@ const Translate = () => {
   };
 
   useEffect(() => {
+    if (pageId) {
+      setUrlLoading(true);
+    }
     
+    if (pageId && recentChats.length > 0) {
+      const targetChat = recentChats.find(chat => chat.id === parseInt(pageId));
+      if (targetChat) {
+        handleChatClick(targetChat);
+      } else {
+        // If chat with pageId doesn't exist, redirect to /translate
+        setUrlLoading(false);
+        navigate('/translate', { replace: true });
+      }
+    }
+  }, [pageId, recentChats]);
+
+  useEffect(() => {
+    if (urlLoading && messages.length > 0) {
+      setUrlLoading(false);
+    }
+  }, [messages]);
+
+  useEffect(() => {
 
     // Only fetch chats if we have languages loaded
     if (languages.length > 0) {
@@ -288,7 +316,7 @@ const Translate = () => {
           }
 
           const data = await response.json();
-          if (data.status === 'SUCCESS' ) {
+          if (data.status === 'SUCCESS') {
             clearInterval(intervalId);
             setMessages(prevMessages => {
               // Check if we already have this message
@@ -499,12 +527,29 @@ const Translate = () => {
     }
   }
 
+  const handleMessageDelete = (messageId, sender) => {
+    setMessages(prevMessages => {
+      const index = prevMessages.findIndex(msg => msg.id === messageId);
+      if (index === -1) return prevMessages;
+
+      const newMessages = [...prevMessages];
+      if (sender === "Assistant") {
+        // Remove current message and the previous one
+        newMessages.splice(index - 1, 2);
+      } else {
+        // Remove current message and the next one
+        newMessages.splice(index, 2);
+      }
+      return newMessages;
+    });
+  };
+
   return (
     <div className="translate-page">
 
     <div className="translate-container">
       <div className="chat-section">
-        <div className="chat-messages" ref={chatContainerRef}>
+        <div className={`chat-messages ${urlLoading ? 'loading-blur' : ''}`} ref={chatContainerRef}>
           {selectedChat === null ? (
             <TranslateSplash />
           ) : isLoading ? (
@@ -521,9 +566,10 @@ const Translate = () => {
                   chatId={selectedChat?.chat_id}
                   messageId={msg.id}
                   isLastMessage={index === messages.length - 1 && !pendingId}
+                  onDelete={handleMessageDelete}
                 />
               ))}
-              {pendingId && (
+              {/* {pendingId && (
                 <MessageCard
                   key="pending"
                   message="در حال ترجمه..."
@@ -532,7 +578,7 @@ const Translate = () => {
                   messageId="pending"
                   isLastMessage={true}
                 />
-              )}
+              )} */}
             </>
           )}
         </div>

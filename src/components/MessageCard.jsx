@@ -121,7 +121,14 @@ const MessageCard = ({ message, sender, chatId, messageId, isLastMessage, onDele
       data-message-id={messageId}
     >
       {/* <div className="message-sender">{sender}</div> */}
-      <div className="message-content">{message}</div>
+      <div className="message-content">
+        {message.split('\n').map((line, index, array) => (
+          <React.Fragment key={index}>
+            {line}
+            {index < array.length - 1 && <br />}
+          </React.Fragment>
+        ))}
+      </div>
       {messageId !== "welcome-msg" && (
         <div 
           className={`message-options ${sender.toLowerCase() === "you" ? 'left' : 'right'}`}
@@ -181,6 +188,35 @@ const MessageCard = ({ message, sender, chatId, messageId, isLastMessage, onDele
           )}
         </div>
       )}
+      <div className="under-bar">
+        <button className="dislike"
+          onClick={() => handleOptionClick('bad')}
+
+        >
+          <FontAwesomeIcon icon={faThumbsDown} />
+        </button>
+        <button className="like"
+                        onClick={() => handleOptionClick('good')}
+
+        >
+          <FontAwesomeIcon icon={faThumbsUp} />
+        </button>
+        <button className="retranslate"
+                        onClick={() => handleOptionClick('retranslate')}
+        >
+          <FontAwesomeIcon icon={faRotate} />
+        </button>
+        <button className="copy"
+                        onClick={() => handleOptionClick('copy')}
+        >
+          <FontAwesomeIcon icon={faCopy} />
+        </button>
+        <button className="delete"
+                        onClick={() => handleOptionClick('delete')}
+        >
+          <FontAwesomeIcon icon={faTrash} />
+        </button>
+      </div>
     </div>
   );
 };

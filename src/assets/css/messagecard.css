@@ -84,3 +84,60 @@
 .last-message.received>.message-options>.message-menu {
     top: -80px !important;
 }
+
+
+.under-bar {
+    position: absolute;
+    bottom: -30px;
+}
+
+.sent > .under-bar { 
+    right: 5px;
+}
+
+.received > .under-bar {
+    left: 10px;
+}
+
+.received > .under-bar > button > svg {
+    color: rgb(39,39,39);
+}
+
+.sent > .under-bar > button > svg {
+    color: rgb(255,255,255);
+}
+
+.under-bar > button:hover {
+    border: 0;
+    transform: scale(1.1);
+    transition: transform 0.3s ease;
+    outline: none;
+}
+
+.message-card {
+    margin-bottom: 20px;
+    min-width: 200px;
+}
+
+.under-bar > button {
+    width: 30px;
+    height: 30px;
+    background: none;
+    padding: 0;
+    border: none;
+    outline: none;
+}
+
+/* hide unnecessary */
+.sent > .under-bar> button:nth-child(1),
+.sent > .under-bar> button:nth-child(2),
+.sent > .under-bar> button:nth-child(3)
+
+
+{
+    display: none;
+}
+
+.message-options {
+    display: none;
+}

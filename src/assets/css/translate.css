@@ -544,3 +544,36 @@ body {
   0% { transform: translate(-50%, -50%) rotate(0deg); }
   100% { transform: translate(-50%, -50%) rotate(360deg); }
 }
+
+.chat-textarea {
+  color: black;
+}
+
+.chat-textarea::placeholder {
+  direction: rtl;
+  text-align: right;
+}
+
+
+.delete-page {
+  color: rgb(43,43,43);
+  background: none !important;
+  padding: 2px 0 0 0 !important;
+  position: absolute;
+  left: 50%;
+  transform: translateX(-50%);
+  opacity: 0;
+  transition: opacity 0.2s ease;
+  box-shadow: -8px 0 10px -3px rgba(255, 255, 255, 0.8);
+  outline: none;
+  border: none;
+}
+
+.recent-chat-item:hover .delete-page {
+  opacity: 1;
+}
+
+.delete-page:hover {
+  outline: none;
+  /* cursor: pointer; */
+}

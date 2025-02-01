@@ -1,7 +1,7 @@
 import React, { useState, useEffect, useRef } from 'react';
 import '../assets/css/translate.css';
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
-import { faAnglesLeft, faAnglesRight, faRotate, faBars, faXmark, faHome, faPlus } from '@fortawesome/free-solid-svg-icons';
+import { faAnglesLeft, faAnglesRight, faRotate, faBars, faXmark, faHome, faPlus, faTrash } from '@fortawesome/free-solid-svg-icons';
 import MessageCard from './MessageCard';
 import TranslateSplash from './TranslateSplash';
 import LanguageSelector from './LanguageSelector';
@@ -9,21 +9,104 @@ import { transformTranslationResponse, formatMessagesForDisplay } from '../adapt
 import Swal from "sweetalert2";
 import { useNavigate, useParams } from 'react-router-dom';
 
-const RecentChatItem = ({ name, lastMessage, timestamp, onClick }) => {
+const RecentChatItem = ({ name, lastMessage, timestamp, onClick, id, setSelectedChat, fetchChats }) => {
   return (
     <div className="recent-chat-item" onClick={onClick}>
       <div className="topBar">
 
        <div className="chatName">{name}</div>
+       
       </div>
 
       <div className="buttBar">
 
        <div className="chatTime">{timestamp}</div>
+       <button className="delete-page">
+        <FontAwesomeIcon icon={faTrash} onClick={() => deletePage(id, setSelectedChat, fetchChats)} />
+        {/* {id}  */}
+       </button>
        <div className="chatLang" dir="auto">{lastMessage}</div>
       </div>
     </div>
   );
+};
+
+const deletePage = (id, setSelectedChat, fetchChats) => {
+  Swal.fire({
+    title: 'آیا مطمئن هستید؟',
+    text: "این صفحه حذف خواهد شد!",
+    icon: 'warning',
+    showCancelButton: true,
+    confirmButtonColor: '#3085d6',
+    cancelButtonColor: '#d33',
+    confirmButtonText: 'بله، حذف کن!',
+    cancelButtonText: 'انصراف',
+    customClass: {
+      title: 'swal-persian',
+      content: 'swal-persian',
+      popup: 'swal-persian'
+    }
+  }).then(async (result) => {
+    if (result.isConfirmed) {
+      try {
+        const accessToken = document.cookie
+          .split('; ')
+          .find(row => row.startsWith('access_token='))
+          ?.split('=')[1];
+
+        const response = await fetch(`${import.meta.env.VITE_API_URL}/translate/pages/${id}/`, {
+          method: 'DELETE',
+          headers: {
+            'Authorization': `Bearer ${accessToken}`
+          }
+        });
+
+        if (response.ok) {
+          Swal.fire({
+            toast: true,
+            position: 'top-end',
+            icon: 'success',
+            title: 'صفحه با موفقیت حذف شد',
+            timer: 3000,
+            timerProgressBar: true,
+            showConfirmButton: false,
+            customClass: {
+              title: 'swal-persian',
+              popup: 'swal-persian'
+            }
+          });
+          // Refresh the page list or update state
+          // window.location.reload();
+          // makeNewPage();
+          setSelectedChat(null);
+          setInterval(()=>{
+
+            fetchChats();
+          },100);
+        } else {
+          throw new Error('Failed to delete page');
+        }
+      } catch (error) {
+        Swal.fire({
+          toast: true,
+          position: 'top-end',
+          icon: 'error',
+          title: 'خطا در حذف صفحه',
+          text: 'لطفا مجددا تلاش کنید',
+          timer: 3000,
+          timerProgressBar: true,
+          showConfirmButton: false,
+          customClass: {
+            title: 'swal-persian',
+            content: 'swal-persian',
+            popup: 'swal-persian'
+          }
+        });
+        // console.log(error);
+      }
+      
+    }
+  });
 };
 
 const Translate = () => {
@@ -53,9 +136,9 @@ const Translate = () => {
   };
 
   useEffect(() => {
-
-      scrollToBottom();
-
+    if (urlLoading) {
+      setUrlLoading(false);
+    }
   }, [messages]);
 
   const fetchChatMessages = async (pageId) => {
@@ -107,6 +190,10 @@ const Translate = () => {
     // console.log(chat);
     fetchChatMessages(chat.chat_id);
     navigate(`/translate/page/${chat.id}`);
+    setInterval(()=>{
+
+      scrollToBottom();
+    },200);
   };
 
   const fetchLanguages = async () => {
@@ -383,11 +470,12 @@ const Translate = () => {
       ]);
       await requestTranslation(inputMessage.trim());
       setInputMessage('');
+      // fetchChats()
     }
   };
 
   const handleKeyPress = (e) => {
-    if (e.key === 'Enter') {
+    if (e.key === 'Enter' && !e.shiftKey) {
       if( selectedChat == null ) {
         handleNewPage();
       } else {
@@ -569,7 +657,7 @@ const Translate = () => {
                   onDelete={handleMessageDelete}
                 />
               ))}
-              {/* {pendingId && (
+              {pendingId && (
                 <MessageCard
                   key="pending"
                   message="در حال ترجمه..."
@@ -578,19 +666,41 @@ const Translate = () => {
                   messageId="pending"
                   isLastMessage={true}
                 />
-              )} */}
+              )}
             </>
           )}
         </div>
         <div className="chat-input">
-          <input
+        <textarea
+            dir="auto"
+            value={inputMessage}
+            onChange={(e) => setInputMessage(e.target.value)}
+            onKeyPress={handleKeyPress}
+            placeholder={selectedChat==null ? "عنوان صفحه ی جدید را وارد نمایید": "...متن خود را وارد نمایید"}
+            rows={1}
+            className='chat-textarea'
+            style={{
+              resize: "none",
+              overflow: "hidden",
+              minHeight: "42px",
+              flex: 1,
+              padding: "0.8rem",
+              border: "1px solid #ddd",
+              borderRadius: "8px",
+              fontSize: "1rem",
+              fontFamily: "inherit",
+              background: "white"
+            }}
+          />
+{/* 
+<input
             type="text"
             dir="auto"
             value={inputMessage}
             onChange={(e) => setInputMessage(e.target.value)}
             onKeyPress={ handleKeyPress}
             placeholder={selectedChat==null ? "عنوان صفحه ی جدید را وارد نمایید": "...متن خود را وارد نمایید"}
-          />
+          /> */}
           {/* <p>diag: {lang}</p> */}
           {/* <button onClick={()=>{
             console.log(languages);
@@ -659,6 +769,9 @@ const Translate = () => {
               timestamp={chat.timestamp}
               lastMessage={chat.lastMessage}
               onClick={() => handleChatClick(chat)}
+              id={chat.id}
+              setSelectedChat={setSelectedChat}
+              fetchChats={fetchChats}
             />
           ))}
         </div>

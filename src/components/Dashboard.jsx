@@ -9,6 +9,35 @@ const Dashboard = () => {
   const [error, setError] = useState(null);
   const navigate = useNavigate();
 
+
+  // you may ask why dashboard needs fetchlanguages,
+  //  its cause verifying token's are valid or not
+  useEffect(()=>{
+  const fetchLanguages = async () => {
+
+      try {
+        const accessToken = document.cookie
+        .split('; ')
+        .find(row => row.startsWith('access_token='))
+        ?.split('=')[1];
+
+      const response = await fetch(`${import.meta.env.VITE_API_URL}/translate/languages/`, {
+        headers: {
+          'Authorization': `Bearer ${accessToken}`
+        }
+      });
+      if (response.status === 401) {
+        window.location.href = '/login';
+        return;
+      }
+      
+    } catch (error) {
+      console.error('Error fetching languages:', error);
+    }
+  };
+  fetchLanguages();
+},[]);
+
   // useEffect(() => {
   //   const fetchProfileData = async () => {
   //     try {

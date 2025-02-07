@@ -5,14 +5,16 @@ import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
 import { faCopy, faThumbsUp, faThumbsDown, faTrash, faRotate } from '@fortawesome/free-solid-svg-icons';
 import Swal from 'sweetalert2';
 
-const MessageCard = ({ message, sender, chatId, messageId, isLastMessage, onDelete, status }) => {
+import { ShowRandomAnimation, usePreloadImages } from './AnimationHandler';
+
+const MessageCard = ({ message, sender, chatId, messageId, isLastMessage, onDelete, status, requestTranslation, handlePendingMessage }) => {
   if (status === "DELETED") return null;
 
   const [showMenu, setShowMenu] = useState(false);
   const menuRef = useRef(null);
 
-  if(status == "PENDING") {
-    message = "در حال ترجمه ...";
+  if(status == "PENDING" && sender == "Assistant") {
+    message = "در حال ترجمه ";
   }
 
   useEffect(() => {
@@ -31,7 +33,7 @@ const MessageCard = ({ message, sender, chatId, messageId, isLastMessage, onDele
     setShowMenu(!showMenu);
   };
 
-  const handleOptionClick = (option) => {
+  const handleOptionClick = async (option) => {
     switch(option) {
       case 'copy':
         navigator.clipboard.writeText(message);
@@ -116,6 +118,18 @@ const MessageCard = ({ message, sender, chatId, messageId, isLastMessage, onDele
       case 'bad':
         // Handle bad feedback
         break;
+      case 'retranslate': 
+        let mess = 0;
+        if (sender == "Assistant") {
+          mess = messageId / 2;
+        } else {
+          mess = (messageId + 1)/2;
+        }
+        const ans = await requestTranslation(mess, "retranslate");
+        if (ans ) {
+          handlePendingMessage(mess * 2, sender);
+        }
+        break;
     }
     setShowMenu(false);
   };
@@ -131,7 +145,7 @@ const MessageCard = ({ message, sender, chatId, messageId, isLastMessage, onDele
         {message.split('\n').map((line, index, array) => (
           <React.Fragment key={index}>
             {line}
-            {index < array.length - 1 && <br />}
+            {index < array.length - 1 && <br />} {status == "PENDING" && sender == "Assistant" && <ShowRandomAnimation />}
             {/* {messageId} */}
           </React.Fragment>
         ))}

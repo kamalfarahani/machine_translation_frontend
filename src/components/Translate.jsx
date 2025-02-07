@@ -8,7 +8,7 @@ import LanguageSelector from './LanguageSelector';
 import { transformTranslationResponse, formatMessagesForDisplay } from '../adapters/TranslationAdapter';
 import Swal from "sweetalert2";
 import { useNavigate, useParams, Link } from 'react-router-dom';
-
+import { usePreloadImages } from './AnimationHandler';
 // WebSocket connection states
 const WS_STATES = {
   CONNECTING: 'connecting',
@@ -151,6 +151,13 @@ const Translate = () => {
     return false;
   };
 
+  useEffect(() => {
+    setTimeout(()=> {
+
+      usePreloadImages();
+    },500); // make it easier to load
+  }, []);
+
   const scrollToBottom = () => {
     if (chatContainerRef.current) {
       chatContainerRef.current.scrollTop = chatContainerRef.current.scrollHeight;
@@ -232,6 +239,10 @@ const Translate = () => {
           'Authorization': `Bearer ${accessToken}`
         }
       });
+      if (response.status === 401) {
+        window.location.href = '/login';
+        return;
+      }
       const data = await response.json();
       setLanguages(data);
     } catch (error) {
@@ -347,15 +358,25 @@ const Translate = () => {
     }
   };
 
-  const requestTranslation = async (text) => {
+  const requestTranslation = async (text, type) => {
     try {
       if (wsRef.current && wsRef.current.readyState === WebSocket.OPEN) {
-        const message = {
-          type: 'create',
-          input_text: text,
-          page_id: selectedChat?.id
-        };
+        let message = {};
+        if (type=="retranslate") {
+          message = {
+            type: "retranslate",
+            translate_item_id: text
+          };
+        } else {
+
+            message = {
+            type: "create",
+            input_text: text,
+            page_id: selectedChat?.id
+          };
+        }
         wsRef.current.send(JSON.stringify(message));
+        return true;
         // alert("sent");
       } else {
         Swal.fire({
@@ -543,7 +564,7 @@ const Translate = () => {
         scrollToBottom();
         setInputMessage('');
       }, 250);
-      await requestTranslation(mess);
+      await requestTranslation(mess, "create");
 
       // fetchChats()
     }
@@ -701,6 +722,17 @@ const Translate = () => {
     });
   };
 
+  const handlePendingMessage = (messageId) => {
+    setMessages(prevMessages => {
+      return prevMessages.map(msg => {
+        if (msg.id === messageId) {
+          return { ...msg, status: "PENDING" };
+        }
+        return msg;
+      });
+    });
+  }
+
   return (
     <div className="translate-page">
       <div className="connection-status" title={`WebSocket: ${wsStatus}`}>
@@ -727,6 +759,8 @@ const Translate = () => {
                     isLastMessage={index === messages.length - 1 && !pendingId}
                     onDelete={handleMessageDelete}
                     status={msg.status}
+                    requestTranslation={requestTranslation}
+                    handlePendingMessage={handlePendingMessage}
                   />
                 ))}
                 {/* {pendingId && (

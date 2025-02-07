@@ -283,7 +283,7 @@ body {
 }
 
 .chat-input > .second-row > button {
-  background: red;
+  background: #E82340;
   border-radius: 30px;
   width: 150px;
 }
@@ -494,7 +494,7 @@ body {
 
 .chatLang {
   color: white;
-  background: red;
+  background: #E82340;
   font-size: 0.8rem;
   border-radius: 10px;
   padding: 2px 4px 0px 4px;
@@ -576,4 +576,8 @@ body {
 .delete-page:hover {
   outline: none;
   /* cursor: pointer; */
+}
+
+.recent-chat-item.selected {
+  background: rgb(235,231,231);
 }

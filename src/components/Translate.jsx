@@ -9,9 +9,12 @@ import { transformTranslationResponse, formatMessagesForDisplay } from '../adapt
 import Swal from "sweetalert2";
 import { useNavigate, useParams } from 'react-router-dom';
 
-const RecentChatItem = ({ name, lastMessage, timestamp, onClick, id, setSelectedChat, fetchChats }) => {
+const RecentChatItem = ({ name, lastMessage, timestamp, onClick, id,selectedChat, setSelectedChat, fetchChats }) => {
+  
+  const selecId = selectedChat?.id || 0;
+  
   return (
-    <div className="recent-chat-item" onClick={onClick}>
+    <div className={`recent-chat-item ${selecId === id ? 'selected' : ''}`} onClick={onClick}>
       <div className="topBar">
 
        <div className="chatName">{name}</div>
@@ -242,8 +245,8 @@ const Translate = () => {
           id: chat.id,
           chat_id: chat.id,
           name: chat.title,
-          lastMessage: `${fromLanguage} to ${toLanguage}`,
           timestamp: formatDate(chat.created_at),
+          lastMessage: `${fromLanguage} to ${toLanguage}`,
           fromLanguage: chat.from_language,
           toLanguage: chat.to_language
         };
@@ -338,7 +341,7 @@ const Translate = () => {
         },
         body: JSON.stringify({
           input_text: text,
-          page: selectedChat.id
+          page: selectedChat?.id
         }),
       });
 
@@ -641,7 +644,7 @@ const Translate = () => {
           {selectedChat === null ? (
             <TranslateSplash />
           ) : isLoading ? (
-            <div>Loading...</div>
+            <div>  </div>
           ) : error ? (
             <div>Error: {error}</div>
           ) : (
@@ -770,6 +773,7 @@ const Translate = () => {
               lastMessage={chat.lastMessage}
               onClick={() => handleChatClick(chat)}
               id={chat.id}
+              selectedChat={selectedChat}
               setSelectedChat={setSelectedChat}
               fetchChats={fetchChats}
             />

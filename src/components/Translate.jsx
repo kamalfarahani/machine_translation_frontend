@@ -7,7 +7,14 @@ import TranslateSplash from './TranslateSplash';
 import LanguageSelector from './LanguageSelector';
 import { transformTranslationResponse, formatMessagesForDisplay } from '../adapters/TranslationAdapter';
 import Swal from "sweetalert2";
-import { useNavigate, useParams } from 'react-router-dom';
+import { useNavigate, useParams, Link } from 'react-router-dom';
+
+// WebSocket connection states
+const WS_STATES = {
+  CONNECTING: 'connecting',
+  CONNECTED: 'connected',
+  DISCONNECTED: 'disconnected'
+};
 
 const RecentChatItem = ({ name, lastMessage, timestamp, onClick, id,selectedChat, setSelectedChat, fetchChats }) => {
   
@@ -113,6 +120,8 @@ const deletePage = (id, setSelectedChat, fetchChats) => {
 };
 
 const Translate = () => {
+  const [wsStatus, setWsStatus] = useState(WS_STATES.DISCONNECTED);
+  const wsRef = useRef(null);
   const [messages, setMessages] = useState([]);
   const [isLoading, setIsLoading] = useState(false);
   const [error, setError] = useState(null);
@@ -131,6 +140,16 @@ const Translate = () => {
   const [isPageMakerDisabled, setIsPageMakerDisabled] = useState(false);
   const navigate = useNavigate();
   const { pageId } = useParams();
+  const [pendingScroll, setPendingScroll] = useState(false);
+  const [lastUpdatedMessage, setLastUpdatedMessage] = useState(null);
+
+  const isNearBottom = () => {
+    if (chatContainerRef.current) {
+      const { scrollTop, scrollHeight, clientHeight } = chatContainerRef.current;
+      return scrollHeight - scrollTop - clientHeight < 100; // within 100px of bottom
+    }
+    return false;
+  };
 
   const scrollToBottom = () => {
     if (chatContainerRef.current) {
@@ -141,6 +160,11 @@ const Translate = () => {
   useEffect(() => {
     if (urlLoading) {
       setUrlLoading(false);
+    }
+
+    if (pendingScroll) {
+      scrollToBottom();
+      setPendingScroll(false);
     }
   }, [messages]);
 
@@ -193,10 +217,7 @@ const Translate = () => {
     // console.log(chat);
     fetchChatMessages(chat.chat_id);
     navigate(`/translate/page/${chat.id}`);
-    setInterval(()=>{
-
-      scrollToBottom();
-    },200);
+    setPendingScroll(true);
   };
 
   const fetchLanguages = async () => {
@@ -275,11 +296,11 @@ const Translate = () => {
     }
   }, [pageId, recentChats]);
 
-  useEffect(() => {
-    if (urlLoading && messages.length > 0) {
-      setUrlLoading(false);
-    }
-  }, [messages]);
+  // useEffect(() => {
+  //   if (urlLoading && messages.length > 0) {
+  //     setUrlLoading(false);
+  //   }
+  // }, [messages]);
 
   useEffect(() => {
 
@@ -328,151 +349,202 @@ const Translate = () => {
 
   const requestTranslation = async (text) => {
     try {
+      if (wsRef.current && wsRef.current.readyState === WebSocket.OPEN) {
+        const message = {
+          type: 'create',
+          input_text: text,
+          page_id: selectedChat?.id
+        };
+        wsRef.current.send(JSON.stringify(message));
+        // alert("sent");
+      } else {
+        Swal.fire({
+          toast: true,
+          position: 'top-end',
+          icon: 'error',
+          title: 'خطا در ارتباط',
+          text: 'اتصال وبسوکت برقرار نیست',
+          timer: 3000,
+          timerProgressBar: true,
+          showConfirmButton: false,
+          customClass: {
+            title: 'swal-persian',
+            content: 'swal-persian',
+            popup: 'swal-persian'
+          }
+        });
+        throw new Error('WebSocket connection not available');
+      }
+    } catch (error) {
+      // setError('Failed to send translation request');
+      console.error('Translation request error:', error);
+      Swal.fire({
+        toast: true,
+        position: 'top-end',
+        icon: 'error',
+        title: 'خطا',
+        text: 'خطای غیر منتظره پیش آمد',
+        timer: 3000,
+        timerProgressBar: true,
+        showConfirmButton: false,
+        customClass: {
+          title: 'swal-persian',
+          content: 'swal-persian',
+          popup: 'swal-persian'
+        }
+      });
+    }
+  };
+
+  useEffect(() => {
+    const connectWebSocket = () => {
       const accessToken = document.cookie
         .split('; ')
         .find(row => row.startsWith('access_token='))
         ?.split('=')[1];
 
-      const response = await fetch(`${import.meta.env.VITE_API_URL}/translate/items/`, {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          'Authorization': `Bearer ${accessToken}`
-        },
-        body: JSON.stringify({
-          input_text: text,
-          page: selectedChat?.id
-        }),
-      });
-
-      if (!response.ok) {
-        throw new Error('Translation request failed');
+      if (!accessToken) {
+        console.error('No access token found');
+        return;
       }
 
-      const data = await response.json();
-      setPendingId(data.id);
-      setInterval(()=> {
-        scrollToBottom();
-      },300);
-    } catch (error) {
-      setError('Failed to send translation request');
-      console.error('Translation request error:', error);
+      setWsStatus(WS_STATES.CONNECTING);
+      const ws = new WebSocket(`${import.meta.env.VITE_WS_API}?token=${accessToken}`);
+
+      ws.onopen = () => {
+        console.log('Connected to WebSocket');
+        setWsStatus(WS_STATES.CONNECTED);
+      };
+
+      ws.onclose = () => {
+        console.log('Disconnected from WebSocket');
+        setWsStatus(WS_STATES.DISCONNECTED);
+        // Attempt to reconnect after 5 seconds
+        setTimeout(connectWebSocket, 5000);
+      };
+
+      ws.onerror = (error) => {
+        console.error('WebSocket error:', error);
+        setWsStatus(WS_STATES.DISCONNECTED);
+      };
+
+      wsRef.current = ws;
+    };
+
+    connectWebSocket();
+
+    return () => {
+      if (wsRef.current) {
+        wsRef.current.close();
+      }
+    };
+  }, []); // Empty dependency array means this effect runs once on mount
+
+  
+
+  const updateNewMessage = (data) => {
+    if (!data) return;
+
+    if (data.status === "SUCCESS") {
+      setMessages(prevMessages => prevMessages.map(msg => 
+        msg.id === data.id * 2 ? {
+          ...msg,
+          message: data.output_text,
+          status: 'SUCCESS'
+        } : msg
+      ));
+      return;
+    }
+
+    if (data.status === "PENDING") {
+      // Check if we've already processed this message
+      if (lastUpdatedMessage === data.id) {
+        return;
+      }
+
+      setMessages(prevMessages => {
+        const newId = data.id * 2;
+        
+        // Check if either message already exists
+        if (prevMessages.some(m => m.id === newId || m.id === newId - 1)) {
+          return prevMessages;
+        }
+
+        // Schedule scroll after adding messages
+        setTimeout(() => {
+          scrollToBottom();
+        }, 300);
+
+        return [
+          ...prevMessages,
+          {
+            id: newId - 1,
+            sender: 'you',
+            message: data.input_text
+          },
+          {
+            id: newId,
+            sender: 'Assistant',
+            message: "در حال ترجمه",
+            status: "PENDING"
+          }
+        ];
+      });
+
+      setLastUpdatedMessage(data.id);
+      console.log("Added messages with IDs:", (data.id * 2 - 1), "and", (data.id * 2));
     }
   };
 
   useEffect(() => {
-    let intervalId;
+    const handleWebSocketMessage = (event) => {
+      // console.log('WebSocket message received:', event.data);
+      try {
+        const data = JSON.parse(event.data);
+        console.log('Parsed WebSocket data:', data);
+        updateNewMessage(data);
+      } catch (error) {
+        // console.log('Raw WebSocket message (not JSON):', event.data);
+      }
+    };
 
-    if (pendingId) {
-      let attempts = 0;
-      const maxAttempts = 50;
-      
-      intervalId = setInterval(async () => {
-        attempts++;
-        if (attempts >= maxAttempts) {
-          clearInterval(intervalId);
-          setPendingId(null);
-          setMessages(prevMessages => {
-            // Check if we already have this message
-            if (prevMessages.some(m => m.id === pendingId * 2)) {
-              return prevMessages;
-            }
-            return [
-              ...prevMessages,
-              {
-                id: pendingId * 2, // Consistent with TranslationAdapter scheme
-                sender: 'Assistant',
-                message: "زمان درخواست به پایان رسید. لطفا دوباره تلاش کنید."
-              }
-            ];
-          });
-          return;
-        }
-
-        try {
-          const accessToken = document.cookie
-            .split('; ')
-            .find(row => row.startsWith('access_token='))
-            ?.split('=')[1];
-
-          const response = await fetch(`${import.meta.env.VITE_API_URL}/translate/items/${pendingId}/`, {
-            headers: {
-              'Authorization': `Bearer ${accessToken}`
-              // 'Content-Type':'application/json'
-            }
-          });
-          if (!response.ok) {
-            throw new Error('Failed to fetch translation status');
-          }
-
-          const data = await response.json();
-          if (data.status === 'SUCCESS') {
-            clearInterval(intervalId);
-            setMessages(prevMessages => {
-              // Check if we already have this message
-              if (prevMessages.some(m => m.id === pendingId * 2)) {
-                return prevMessages;
-              }
-              return [
-                ...prevMessages,
-                {
-                  id: pendingId * 2, // Consistent with TranslationAdapter scheme
-                  sender: 'Assistant',
-                  message: data.output_text
-                }
-              ];
-            });
-            setPendingId(null);
-          } else if(data.status === 'FAILED') {
-            clearInterval(intervalId);
-            setMessages(prevMessages => {
-              // Check if we already have this message
-              if (prevMessages.some(m => m.id === pendingId * 2)) {
-                return prevMessages;
-              }
-              return [
-                ...prevMessages,
-                {
-                  id: pendingId * 2, // Consistent with TranslationAdapter scheme
-                  sender: 'Assistant',
-                  message: "ترجمه با شکست مواجه شد."
-                }
-              ];
-            });
-            setPendingId(null);
-          }
-        } catch (error) {
-          console.error('Translation polling error:', error);
-          clearInterval(intervalId);
-          setPendingId(null);
-        }
-      }, 1000);
+    if (wsRef.current) {
+      wsRef.current.addEventListener('message', handleWebSocketMessage);
     }
 
     return () => {
-      if (intervalId) {
-        clearInterval(intervalId);
+      if (wsRef.current) {
+        wsRef.current.removeEventListener('message', handleWebSocketMessage);
       }
     };
-  }, [pendingId]);
+  }, [wsRef.current]);
 
   const handleSendMessage = async () => {
     if (inputMessage.trim()) {
+      const mess = inputMessage.trim();
+      setInputMessage('');
+      if (mess.length < 1) {
+        return;
+      }
       const lastMessageId = messages.length > 0 
-        ? Math.ceil(Math.max(...messages.map(m => m.id)) / 2)
-        : 0;
+      ? Math.ceil(Math.max(...messages.map(m => m.id)) / 2)
+      : 0;
       const newMessageId = lastMessageId + 1;
       
-      setMessages([
-        ...messages,
-        {
-          id: newMessageId * 2 - 1, // Consistent with TranslationAdapter scheme
-          sender: 'you',
-          message: inputMessage
-        },
-      ]);
-      await requestTranslation(inputMessage.trim());
-      setInputMessage('');
+      // setMessages([
+      //   ...messages,
+      //   {
+      //     id: newMessageId * 2 - 1, // Consistent with TranslationAdapter scheme
+      //     sender: 'you',
+      //     message: mess
+      //   },
+      // ]);
+      setTimeout(()=>{
+        scrollToBottom();
+        setInputMessage('');
+      }, 250);
+      await requestTranslation(mess);
+
       // fetchChats()
     }
   };
@@ -538,10 +610,8 @@ const Translate = () => {
       });
     } else {
       setIsPageMakerDisabled(true);
-      setInterval(()=> {
+      setTimeout(() => {
         setIsPageMakerDisabled(false);
-        // pageMakerButton.current.disabled = false;
-        // pageMakerButton.current.style.backgroundColor = 'red';
       }, 1000);
       try {
         const accessToken = document.cookie
@@ -620,169 +690,182 @@ const Translate = () => {
 
   const handleMessageDelete = (messageId, sender) => {
     setMessages(prevMessages => {
-      const index = prevMessages.findIndex(msg => msg.id === messageId);
-      if (index === -1) return prevMessages;
-
-      const newMessages = [...prevMessages];
-      if (sender === "Assistant") {
-        // Remove current message and the previous one
-        newMessages.splice(index - 1, 2);
-      } else {
-        // Remove current message and the next one
-        newMessages.splice(index, 2);
-      }
-      return newMessages;
+      return prevMessages.map(msg => {
+        if (sender === "Assistant" && (msg.id === messageId || msg.id === messageId - 1)) {
+          return { ...msg, status: "DELETED" };
+        } else if (sender !== "Assistant" && (msg.id === messageId || msg.id === messageId + 1)) {
+          return { ...msg, status: "DELETED" };
+        }
+        return msg;
+      });
     });
   };
 
   return (
     <div className="translate-page">
+      <div className="connection-status" title={`WebSocket: ${wsStatus}`}>
+        <div className={`status-dot ${wsStatus}`}></div>
+      </div>
+      <div className="translate-container">
+        <div className="chat-section">
+          <div className={`chat-messages ${urlLoading ? 'loading-blur' : ''}`} ref={chatContainerRef}>
+            {selectedChat === null ? (
+              <TranslateSplash />
+            ) : isLoading ? (
+              <div>  </div>
+            ) : error ? (
+              <div>Error: {error}</div>
+            ) : (
+              <>
+                {messages.map((msg, index) => (
+                  <MessageCard
+                    key={msg.id}
+                    message={msg.message}
+                    sender={msg.sender}
+                    chatId={selectedChat?.chat_id}
+                    messageId={msg.id}
+                    isLastMessage={index === messages.length - 1 && !pendingId}
+                    onDelete={handleMessageDelete}
+                    status={msg.status}
+                  />
+                ))}
+                {/* {pendingId && (
+                  <MessageCard
+                    key="pending"
+                    message="در حال ترجمه..."
+                    sender="Assistant"
+                    chatId={selectedChat?.chat_id}
+                    messageId="pending"
+                    isLastMessage={true}
+                  />
+                )} */}
+              </>
+            )}
+          </div>
+          <div className="chat-input">
+            {/* <i>last mess id {
+              messages.length > 0 
+              ? Math.ceil(Math.max(...messages.map(m => m.id)) / 2)
+              : 0
+            }</i>
+            <i>twice is {
+              messages.length > 0 
+              ? Math.ceil(Math.max(...messages.map(m => m.id)) / 2)*2
+              : 0
+            }</i> */}
+          <textarea
+              dir="auto"
+              value={inputMessage}
+              onChange={(e) => setInputMessage(e.target.value)}
+              onKeyPress={handleKeyPress}
+              placeholder={selectedChat==null ? "عنوان صفحه ی جدید را وارد نمایید": "...متن خود را وارد نمایید"}
+              rows={1}
+              className='chat-textarea'
+              style={{
+                resize: "none",
+                overflow: "hidden",
+                minHeight: "42px",
+                flex: 1,
+                padding: "0.8rem",
+                border: "1px solid #ddd",
+                borderRadius: "8px",
+                fontSize: "1rem",
+                fontFamily: "inherit",
+                background: "white"
+              }}
+            />
+          {/* 
+  <input
+              type="text"
+              dir="auto"
+              value={inputMessage}
+              onChange={(e) => setInputMessage(e.target.value)}
+              onKeyPress={ handleKeyPress}
+              placeholder={selectedChat==null ? "عنوان صفحه ی جدید را وارد نمایید": "...متن خود را وارد نمایید"}
+            /> */}
+            {/* <p>diag: {lang}</p> */}
+            {/* <button onClick={()=>{
+              console.log(languages);
+            }}>a</button> */}
+            <div className="second-row" dir="ltr">
+              <div className="west">
+                {/* <button className='changeLanguage'> */}
+                  <LanguageSelector 
+                  className="languageChanger"
+                    onLanguageSelect={handleLanguageSelect}
+                    initialSource={sourceLanguage}
+                    initialTarget={targetLanguage}
+                    disabled={selectedChat != null}
+                  />
+                {/* </button> */}
+                {selectedChat == null && (
+                <button className="fastChange" onClick={handleLanguageSwap} title="تغییر جهت ترجمه">
+                  <FontAwesomeIcon icon={faRotate} />
+                </button>
+                )}
 
-    <div className="translate-container">
-      <div className="chat-section">
-        <div className={`chat-messages ${urlLoading ? 'loading-blur' : ''}`} ref={chatContainerRef}>
-          {selectedChat === null ? (
-            <TranslateSplash />
-          ) : isLoading ? (
-            <div>  </div>
-          ) : error ? (
-            <div>Error: {error}</div>
-          ) : (
-            <>
-              {messages.map((msg, index) => (
-                <MessageCard
-                  key={msg.id}
-                  message={msg.message}
-                  sender={msg.sender}
-                  chatId={selectedChat?.chat_id}
-                  messageId={msg.id}
-                  isLastMessage={index === messages.length - 1 && !pendingId}
-                  onDelete={handleMessageDelete}
-                />
-              ))}
-              {pendingId && (
-                <MessageCard
-                  key="pending"
-                  message="در حال ترجمه..."
-                  sender="Assistant"
-                  chatId={selectedChat?.chat_id}
-                  messageId="pending"
-                  isLastMessage={true}
-                />
-              )}
-            </>
-          )}
-        </div>
-        <div className="chat-input">
-        <textarea
-            dir="auto"
-            value={inputMessage}
-            onChange={(e) => setInputMessage(e.target.value)}
-            onKeyPress={handleKeyPress}
-            placeholder={selectedChat==null ? "عنوان صفحه ی جدید را وارد نمایید": "...متن خود را وارد نمایید"}
-            rows={1}
-            className='chat-textarea'
-            style={{
-              resize: "none",
-              overflow: "hidden",
-              minHeight: "42px",
-              flex: 1,
-              padding: "0.8rem",
-              border: "1px solid #ddd",
-              borderRadius: "8px",
-              fontSize: "1rem",
-              fontFamily: "inherit",
-              background: "white"
-            }}
-          />
-{/* 
-<input
-            type="text"
-            dir="auto"
-            value={inputMessage}
-            onChange={(e) => setInputMessage(e.target.value)}
-            onKeyPress={ handleKeyPress}
-            placeholder={selectedChat==null ? "عنوان صفحه ی جدید را وارد نمایید": "...متن خود را وارد نمایید"}
-          /> */}
-          {/* <p>diag: {lang}</p> */}
-          {/* <button onClick={()=>{
-            console.log(languages);
-          }}>a</button> */}
-          <div className="second-row" dir="ltr">
-            <div className="west">
-              {/* <button className='changeLanguage'> */}
-                <LanguageSelector 
-                className="languageChanger"
-                  onLanguageSelect={handleLanguageSelect}
-                  initialSource={sourceLanguage}
-                  initialTarget={targetLanguage}
-                  disabled={selectedChat != null}
-                />
-              {/* </button> */}
-              {selectedChat == null && (
-              <button className="fastChange" onClick={handleLanguageSwap} title="تغییر جهت ترجمه">
-                <FontAwesomeIcon icon={faRotate} />
-              </button>
-              )}
+              </div>
+              {selectedChat == null &&  
+                <button disabled={isPageMakerDisabled}
+                className="translateButton" onClick={handleNewPage} ref={pageMakerButton}>ایجاد صفحه</button>}
 
+              {selectedChat != null &&
+                <button className="translateButton" onClick={handleSendMessage}>ترجمه</button>            
+              }
             </div>
-            {selectedChat == null &&  
-              <button disabled={isPageMakerDisabled}
-              className="translateButton" onClick={handleNewPage} ref={pageMakerButton}>ایجاد صفحه</button>}
-
-            {selectedChat != null &&
-              <button className="translateButton" onClick={handleSendMessage}>ترجمه</button>            
-            }
+          </div>
+        </div>
+        <div className={`side-menu ${isMenuCollapsed ? 'collapsed' : ''}`}>
+          <button 
+            className="collapse-btn"
+            onClick={() => {
+              setIsMenuCollapsed(!isMenuCollapsed);
+              if (!isMenuCollapsed) {
+                setRecentChatsOpacity(0);
+                setTimeout(() => {
+                  let step = 1;
+                  const interval = setInterval(() => {
+                    if (step < 10) {
+                      setRecentChatsOpacity((prev) => prev + 10);
+                      step++;
+                    } else {
+                      clearInterval(interval);
+                    }
+                  }, 200);
+                }, 1200);
+              }
+            }}
+          >
+            <FontAwesomeIcon icon={isMenuCollapsed ? faBars : faXmark} />
+          </button>
+          <button onClick={makeNewPage} className="plus-button "><FontAwesomeIcon icon={faPlus} /></button>
+          <button className="profile-button"><img src="https://img.icons8.com/ios-filled/50/000000/user-male-circle.png" alt="" /></button>
+          <Link to="/dashboard" className="home-link">
+            <button className="home-button"><FontAwesomeIcon icon={faHome} /></button>
+          </Link>
+          
+          <hr />
+          <div className="recent-chats" style={{ opacity: `${recentChatsOpacity}%` }}>
+            {recentChats.map((chat) => (
+              <RecentChatItem
+                key={chat.id}
+                name={chat.name}
+                timestamp={chat.timestamp}
+                lastMessage={chat.lastMessage}
+                onClick={() => handleChatClick(chat)}
+                id={chat.id}
+                selectedChat={selectedChat}
+                setSelectedChat={setSelectedChat}
+                fetchChats={fetchChats}
+              />
+            ))}
           </div>
         </div>
       </div>
-      <div className={`side-menu ${isMenuCollapsed ? 'collapsed' : ''}`}>
-        <button 
-          className="collapse-btn"
-          onClick={() => {
-            setIsMenuCollapsed(!isMenuCollapsed);
-            if (!isMenuCollapsed) {
-              setRecentChatsOpacity(0);
-              setTimeout(() => {
-                let step = 1;
-                const interval = setInterval(() => {
-                  if (step < 10) {
-                    setRecentChatsOpacity((prev) => prev + 10);
-                    step++;
-                  } else {
-                    clearInterval(interval);
-                  }
-                }, 200);
-              }, 1200);
-            }
-          }}
-        >
-          <FontAwesomeIcon icon={isMenuCollapsed ? faBars : faXmark} />
-        </button>
-        <button onClick={makeNewPage} className="plus-button "><FontAwesomeIcon icon={faPlus} /></button>
-        <button className="profile-button"><img src="https://img.icons8.com/ios-filled/50/000000/user-male-circle.png" alt="" /></button>
-        <button className="home-button"><FontAwesomeIcon icon={faHome} /></button>
-        
-        <hr />
-        <div className="recent-chats" style={{ opacity: `${recentChatsOpacity}%` }}>
-          {recentChats.map((chat) => (
-            <RecentChatItem
-              key={chat.id}
-              name={chat.name}
-              timestamp={chat.timestamp}
-              lastMessage={chat.lastMessage}
-              onClick={() => handleChatClick(chat)}
-              id={chat.id}
-              selectedChat={selectedChat}
-              setSelectedChat={setSelectedChat}
-              fetchChats={fetchChats}
-            />
-          ))}
-        </div>
-      </div>
-    </div>
     </div>
   );
 };
+
+
 
 export default Translate;

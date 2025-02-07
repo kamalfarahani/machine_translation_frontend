@@ -11,7 +11,8 @@ export const transformTranslationResponse = (data) => {
       chatId: item.page,
       messageId: `${item.id}-input`,
       id: item.id * 2 - 1, // Ensure input comes before output while preserving order
-      isLastMessage: false
+      isLastMessage: false,
+      status: item.status
     },
     {
       message: item.output_text,
@@ -19,7 +20,8 @@ export const transformTranslationResponse = (data) => {
       chatId: item.page,
       messageId: `${item.id}-output`,
       id: item.id * 2, // Ensure output comes after input while preserving order
-      isLastMessage: false
+      isLastMessage: false,
+      status: item.status
     }
   ]);
 };
@@ -32,7 +34,8 @@ export const formatMessagesForDisplay = (transformedData) => {
       chatId: item.chatId,
       messageId: item.messageId,
       id: item.id, // Preserve the ID for sorting
-      isLastMessage: item.isLastMessage
+      isLastMessage: item.isLastMessage,
+      status: item.status
     }
   ]);
 };

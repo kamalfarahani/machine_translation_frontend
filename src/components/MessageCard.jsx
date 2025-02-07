@@ -5,9 +5,15 @@ import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
 import { faCopy, faThumbsUp, faThumbsDown, faTrash, faRotate } from '@fortawesome/free-solid-svg-icons';
 import Swal from 'sweetalert2';
 
-const MessageCard = ({ message, sender, chatId, messageId, isLastMessage, onDelete }) => {
+const MessageCard = ({ message, sender, chatId, messageId, isLastMessage, onDelete, status }) => {
+  if (status === "DELETED") return null;
+
   const [showMenu, setShowMenu] = useState(false);
   const menuRef = useRef(null);
+
+  if(status == "PENDING") {
+    message = "در حال ترجمه ...";
+  }
 
   useEffect(() => {
     const handleClickOutside = (event) => {
@@ -126,6 +132,7 @@ const MessageCard = ({ message, sender, chatId, messageId, isLastMessage, onDele
           <React.Fragment key={index}>
             {line}
             {index < array.length - 1 && <br />}
+            {/* {messageId} */}
           </React.Fragment>
         ))}
       </div>

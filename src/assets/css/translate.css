@@ -581,3 +581,29 @@ body {
 .recent-chat-item.selected {
   background: rgb(235,231,231);
 }
+
+.connection-status {
+  position: fixed;
+  top: 1rem;
+  right: 1rem;
+  z-index: 1000;
+}
+
+.status-dot {
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  transition: background-color 0.3s ease;
+}
+
+.status-dot.connecting {
+  background-color: #ffd700; /* Yellow */
+}
+
+.status-dot.connected {
+  background-color: #32cd32; /* Green */
+}
+
+.status-dot.disconnected {
+  background-color: #ff4444; /* Red */
+}

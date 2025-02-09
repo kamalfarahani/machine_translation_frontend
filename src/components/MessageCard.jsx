@@ -5,14 +5,14 @@ import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
 import { faCopy, faThumbsUp, faThumbsDown, faTrash, faRotate } from '@fortawesome/free-solid-svg-icons';
 import Swal from 'sweetalert2';
 
-import { ShowRandomAnimation, usePreloadImages } from './AnimationHandler';
+import { ShowRandomAnimation, usePreloadImages, NotSoRandomAnimation } from './AnimationHandler';
 
 const MessageCard = ({ message, sender, chatId, messageId, isLastMessage, onDelete, status, requestTranslation, handlePendingMessage }) => {
   if (status === "DELETED") return null;
 
   const [showMenu, setShowMenu] = useState(false);
   const menuRef = useRef(null);
-
+  // status = "PENDING";
   if(status == "PENDING" && sender == "Assistant") {
     message = "در حال ترجمه ";
   }
@@ -145,7 +145,7 @@ const MessageCard = ({ message, sender, chatId, messageId, isLastMessage, onDele
         {message.split('\n').map((line, index, array) => (
           <React.Fragment key={index}>
             {line}
-            {index < array.length - 1 && <br />} {status == "PENDING" && sender == "Assistant" && <ShowRandomAnimation />}
+            {index < array.length - 1 && <br />} {status == "PENDING" && sender == "Assistant" && <NotSoRandomAnimation messageId={messageId} />}
             {/* {messageId} */}
           </React.Fragment>
         ))}

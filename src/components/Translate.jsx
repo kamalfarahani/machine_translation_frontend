@@ -142,6 +142,7 @@ const Translate = () => {
   const { pageId } = useParams();
   const [pendingScroll, setPendingScroll] = useState(false);
   const [lastUpdatedMessage, setLastUpdatedMessage] = useState(null);
+  const textAreaRef = useRef(null);
 
   const isNearBottom = () => {
     if (chatContainerRef.current) {
@@ -577,8 +578,14 @@ const Translate = () => {
       } else {
         handleSendMessage();
       }
-    }
+    } 
   };
+
+  useEffect(() => {
+    if(inputMessage === "" && textAreaRef.current) {
+      textAreaRef.current.style.minHeight = "50px";
+    }
+  }, [inputMessage]);
 
   const handleLanguageSelect = ({ source, target }) => {
     setSourceLanguage(source);
@@ -733,6 +740,23 @@ const Translate = () => {
     });
   }
 
+  useEffect(() => {
+    const textarea = textAreaRef.current;
+    textarea.addEventListener('input', () => {
+      const val = textarea.scrollHeight-30;
+      if (val < 77) {
+        textarea.style.minHeight = `${50}px`;
+        textarea.classList.remove('scrollable');
+      } else if(val < 260) {
+        textarea.style.minHeight = `${val}px`;
+        textarea.classList.remove('scrollable');
+      } else {
+        textarea.style.minHeight = `${260}px`;
+        textarea.classList.add('scrollable');
+      }
+    });
+  }, []);
+
   return (
     <div className="translate-page">
       <div className="connection-status" title={`WebSocket: ${wsStatus}`}>
@@ -788,6 +812,7 @@ const Translate = () => {
               : 0
             }</i> */}
           <textarea
+              ref={textAreaRef}
               dir="auto"
               value={inputMessage}
               onChange={(e) => setInputMessage(e.target.value)}
@@ -796,8 +821,8 @@ const Translate = () => {
               rows={1}
               className='chat-textarea'
               style={{
+                fontFamily: "Vazircode",
                 resize: "none",
-                overflow: "hidden",
                 minHeight: "42px",
                 flex: 1,
                 padding: "0.8rem",

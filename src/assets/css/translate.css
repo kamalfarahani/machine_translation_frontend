@@ -607,3 +607,47 @@ body {
 .status-dot.disconnected {
   background-color: #ff4444; /* Red */
 }
+
+/* .scrollable { */
+  /* overflow-y: scroll; */
+  /* scrollbar-width: thin;  For Firefox */
+  /* scrollbar-color: rgba(155, 155, 155, 0.5) transparent;  For Firefox */
+  /* scroll-behavior: smooth;  Add smooth scrolling */
+/* } */
+
+
+.chat-input > textarea {
+  overflow: hidden;
+}
+
+.scrollable {
+  overflow-y: scroll !important;
+}
+
+.scrollable::-webkit-scrollbar {
+  width: 10px;
+  cursor: pointer;
+}
+
+.scrollable::-webkit-scrollbar-track {
+  background: transparent;
+  border-radius: 10px;
+  cursor: pointer;
+}
+
+.scrollable::-webkit-scrollbar-thumb { 
+  background-color: rgba(155, 155, 155, 0.5);
+  border-radius: 10px;
+  border: 2px solid transparent;
+  background-clip: padding-box;
+  cursor: pointer;
+}
+
+.scrollable::-webkit-scrollbar-thumb:hover {
+  background-color: rgba(155, 155, 155, 0.8);
+}
+
+.scrollable::-webkit-scrollbar-thumb:vertical:active,
+.scrollable::-webkit-scrollbar-thumb:vertical:hover {
+  min-height: 30px;
+}

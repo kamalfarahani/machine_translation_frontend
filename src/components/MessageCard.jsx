@@ -43,7 +43,7 @@ const MessageCard = ({ message, sender, chatId, messageId, isLastMessage, onDele
     try {
       const response = await fetchWithAuth(`${import.meta.env.VITE_API_URL}/translate/items/${mess}/react/`, {
         method: 'POST',
-        body: JSON.stringify({ 'react':react }),
+        body: JSON.stringify({ 'reaction':react }),
       });
 
       if (response.ok) {

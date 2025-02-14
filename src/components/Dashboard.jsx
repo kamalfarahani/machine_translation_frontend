@@ -16,16 +16,7 @@ const Dashboard = () => {
   const fetchLanguages = async () => {
 
       try {
-        // const accessToken = document.cookie
-        // .split('; ')
-        // .find(row => row.startsWith('access_token='))
-        // ?.split('=')[1];
-
-      const response = await fetchWithAuth(`${import.meta.env.VITE_API_URL}/translate/languages/`, {
-        // headers: {
-        //   'Authorization': `Bearer ${accessToken}`
-        // }
-      });
+      const response = await fetchWithAuth(`${import.meta.env.VITE_API_URL}/translate/languages/`, {      });
       if (response.status === 401) {
         window.location.href = '/login';
         return;

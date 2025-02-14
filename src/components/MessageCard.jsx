@@ -33,6 +33,54 @@ const MessageCard = ({ message, sender, chatId, messageId, isLastMessage, onDele
     setShowMenu(!showMenu);
   };
 
+  const reaction = async (react) => {
+    let mess = 0;
+        if (sender == "Assistant") {
+          mess = messageId / 2;
+        } else {
+          mess = (messageId + 1)/2;
+        }
+    try {
+      const response = await fetchWithAuth(`${import.meta.env.VITE_API_URL}/translate/items/${mess}/react/`, {
+        method: 'POST',
+        body: JSON.stringify({ 'react':react }),
+      });
+
+      if (response.ok) {
+        Swal.fire({
+          toast: true,
+          position: 'top-end',
+          icon: 'success',
+          title: 'بازخورد ارسال شد',
+          timer: 3000,
+          timerProgressBar: true,
+          showConfirmButton: false,
+          customClass: {
+            title: 'swal-persian',
+            popup: 'swal-persian'
+          }
+        });
+      } else {
+        throw new Error('Failed to delete message');
+      }
+    } catch (e) {
+      Swal.fire({
+        toast: true,
+        position: 'top-end',
+        icon: 'error',
+        title: 'خطا در ارسال بازخورد',
+        timer: 3000,
+        timerProgressBar: true,
+        showConfirmButton: false,
+        customClass: {
+          title: 'swal-persian',
+          content: 'swal-persian',
+          popup: 'swal-persian'
+        }
+      });
+    }
+  }
+
   const handleOptionClick = async (option) => {
     switch(option) {
       case 'copy':
@@ -116,9 +164,11 @@ const MessageCard = ({ message, sender, chatId, messageId, isLastMessage, onDele
         });
         break;
       case 'good':
+        await reaction("LIKE");
         // Handle good feedback
         break;
       case 'bad':
+        await reaction("DISLIKE");
         // Handle bad feedback
         break;
       case 'retranslate': 
@@ -212,6 +262,9 @@ const MessageCard = ({ message, sender, chatId, messageId, isLastMessage, onDele
           )}
         </div>
       )}
+
+      {messageId !== "welcome-msg" && (
+
       <div className="under-bar">
         <button className="dislike"
           onClick={() => handleOptionClick('bad')}
@@ -241,7 +294,9 @@ const MessageCard = ({ message, sender, chatId, messageId, isLastMessage, onDele
           <FontAwesomeIcon icon={faTrash} />
         </button>
       </div>
-    </div>
+      )}
+
+</div>
   );
 };
 

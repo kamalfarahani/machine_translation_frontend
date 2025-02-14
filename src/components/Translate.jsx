@@ -218,6 +218,8 @@ const Translate = () => {
 
   const makeNewPage = () => {
     // setMessages([]);
+    setSourceLanguage(null);
+    setTargetLanguage(null);
     setSelectedChat(null);
   }
 
@@ -902,13 +904,13 @@ const Translate = () => {
                   let step = 1;
                   const interval = setInterval(() => {
                     if (step < 10) {
-                      setRecentChatsOpacity((prev) => prev + 10);
+                      setRecentChatsOpacity((prev) => prev + 20);
                       step++;
                     } else {
                       clearInterval(interval);
                     }
-                  }, 200);
-                }, 1200);
+                  }, 100);
+                }, 1000);
               }
             }}
           >

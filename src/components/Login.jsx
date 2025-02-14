@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useState, useEffect, useRef } from 'react';
 import { useNavigate } from 'react-router-dom';
 import Swal from 'sweetalert2';
 import "../assets/css/login.css";
@@ -6,9 +6,10 @@ import "../assets/css/mdc-styles.scss";
 import '../assets/fonts/vazir.css';
 import '../assets/css/sweet-alert-custom.css';
 import {MDCTextField} from '@material/textfield';
-import { useEffect, useRef } from 'react';
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
 import { faEye, faEyeSlash } from '@fortawesome/free-solid-svg-icons';
+
+
 
 function Login() {
   const [email, setEmail] = useState('');
@@ -16,6 +17,25 @@ function Login() {
   const [showPassword, setShowPassword] = useState(false);
   const navigate = useNavigate();
   const rememberMe = useRef();
+
+  useEffect(() => {
+    const checkAuthStatus = async () => {
+      try {
+        const response = await fetch(`${import.meta.env.VITE_API_URL}/translate/languages/`, {
+          headers: {
+            'Authorization': `Bearer ${localStorage.getItem('access_token') || sessionStorage.getItem('access_token')}`
+          }
+        });
+        if (response.status === 200) {
+          navigate('/dashboard');
+        }
+      } catch (error) {
+        // console.error('Error checking auth status:', error);
+      }
+    };
+    checkAuthStatus();
+  }, [navigate]);
+
   const handleSubmit = async (e) => {
     e.preventDefault();
     try {

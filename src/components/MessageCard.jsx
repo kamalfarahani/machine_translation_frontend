@@ -4,7 +4,7 @@ import '../assets/css/messagecard.css';
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
 import { faCopy, faThumbsUp, faThumbsDown, faTrash, faRotate } from '@fortawesome/free-solid-svg-icons';
 import Swal from 'sweetalert2';
-
+import {fetchWithAuth} from './fetchjwt.js';
 import { ShowRandomAnimation, usePreloadImages, NotSoRandomAnimation } from './AnimationHandler';
 
 const MessageCard = ({ message, sender, chatId, messageId, isLastMessage, onDelete, status, requestTranslation, handlePendingMessage }) => {
@@ -62,16 +62,19 @@ const MessageCard = ({ message, sender, chatId, messageId, isLastMessage, onDele
               } else {
                 mess = (messageId + 1)/2;
               }
-              const accessToken = document.cookie
-                .split('; ')
-                .find(row => row.startsWith('access_token='))
-                ?.split('=')[1];
+              // const accessToken = document.cookie
+              //   .split('; ')
+              //   .find(row => row.startsWith('access_token='))
+              //   ?.split('=')[1];
 
-              const response = await fetch(`${import.meta.env.VITE_API_URL}/translate/items/${mess}/`, {
-                method: 'DELETE',
-                headers: {
-                  'Authorization': `Bearer ${accessToken}`
-                }
+              // const response = await fetch(`${import.meta.env.VITE_API_URL}/translate/items/${mess}/`, {
+              //   method: 'DELETE',
+              //   headers: {
+              //     'Authorization': `Bearer ${accessToken}`
+              //   }
+              // });
+              const response = await fetchWithAuth(`${import.meta.env.VITE_API_URL}/translate/items/${mess}/`, {
+                method: 'DELETE'
               });
 
               if (response.ok) {

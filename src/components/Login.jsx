@@ -6,7 +6,7 @@ import "../assets/css/mdc-styles.scss";
 import '../assets/fonts/vazir.css';
 import '../assets/css/sweet-alert-custom.css';
 import {MDCTextField} from '@material/textfield';
-import { useEffect } from 'react';
+import { useEffect, useRef } from 'react';
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
 import { faEye, faEyeSlash } from '@fortawesome/free-solid-svg-icons';
 
@@ -15,7 +15,7 @@ function Login() {
   const [password, setPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);
   const navigate = useNavigate();
-
+  const rememberMe = useRef();
   const handleSubmit = async (e) => {
     e.preventDefault();
     try {
@@ -30,8 +30,20 @@ function Login() {
       if (response.ok) {
         const data = await response.json();
         // Set the access token as a cookie
-        document.cookie = `access_token=${data.access}; path=/`;
+        // document.cookie = `access_token=${data.access}; path=/`;
+        localStorage.removeItem("access_token");
+        localStorage.removeItem("refresh_token");
+        sessionStorage.removeItem("access_token");
+        sessionStorage.removeItem("refresh_token");
+    
         
+        if (rememberMe.current.checked) {
+          localStorage.setItem('access_token', data.access);
+          localStorage.setItem('refresh_token', data.refresh);
+        } else {
+          sessionStorage.setItem('access_token', data.access);
+          sessionStorage.setItem('refresh_token', data.refresh);
+        }
         // Show success message
         await Swal.fire({
           toast: true,
@@ -150,7 +162,7 @@ function Login() {
 
       <div id="inputPreview" dir="ltr">
         <span className='vazir checkboxText'>مرا به خاطر بسپار</span>
-        <input name="rememberMe" id="demo_opt_1" type="checkbox" className="css-checkbox" />
+        <input name="rememberMe" id="demo_opt_1" type="checkbox" className="css-checkbox" ref={rememberMe} />
         <label className='csshide' for="demo_opt_1">Option 1</label>
       </div>
         <button className="loginButton">

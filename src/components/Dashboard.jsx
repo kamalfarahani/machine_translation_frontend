@@ -3,7 +3,7 @@ import axios from 'axios';
 import Cookies from 'js-cookie';
 import { useNavigate, Link } from 'react-router-dom';
 import '../assets/css/dashboard.css';
-
+import {fetchWithAuth} from './fetchjwt.js';
 const Dashboard = () => {
   const [profileData, setProfileData] = useState(null);
   const [error, setError] = useState(null);
@@ -16,15 +16,15 @@ const Dashboard = () => {
   const fetchLanguages = async () => {
 
       try {
-        const accessToken = document.cookie
-        .split('; ')
-        .find(row => row.startsWith('access_token='))
-        ?.split('=')[1];
+        // const accessToken = document.cookie
+        // .split('; ')
+        // .find(row => row.startsWith('access_token='))
+        // ?.split('=')[1];
 
-      const response = await fetch(`${import.meta.env.VITE_API_URL}/translate/languages/`, {
-        headers: {
-          'Authorization': `Bearer ${accessToken}`
-        }
+      const response = await fetchWithAuth(`${import.meta.env.VITE_API_URL}/translate/languages/`, {
+        // headers: {
+        //   'Authorization': `Bearer ${accessToken}`
+        // }
       });
       if (response.status === 401) {
         window.location.href = '/login';
@@ -66,7 +66,11 @@ const Dashboard = () => {
   // }, [navigate]);
 
   const handleLogout = () => {
-    Cookies.remove('access_token');
+    // Cookies.remove('access_token');
+    localStorage.removeItem("access_token");
+    localStorage.removeItem("refresh_token");
+    sessionStorage.removeItem("access_token");
+    sessionStorage.removeItem("refresh_token");
     navigate('/login');
   };
 

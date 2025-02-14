@@ -9,6 +9,8 @@ import { transformTranslationResponse, formatMessagesForDisplay } from '../adapt
 import Swal from "sweetalert2";
 import { useNavigate, useParams, Link } from 'react-router-dom';
 import { usePreloadImages } from './AnimationHandler';
+import {fetchWithAuth} from './fetchjwt.js';
+
 // WebSocket connection states
 const WS_STATES = {
   CONNECTING: 'connecting',
@@ -59,17 +61,20 @@ const deletePage = (id, setSelectedChat, fetchChats) => {
   }).then(async (result) => {
     if (result.isConfirmed) {
       try {
-        const accessToken = document.cookie
-          .split('; ')
-          .find(row => row.startsWith('access_token='))
-          ?.split('=')[1];
+        // const accessToken = document.cookie
+        //   .split('; ')
+        //   .find(row => row.startsWith('access_token='))
+        //   ?.split('=')[1];
 
-        const response = await fetch(`${import.meta.env.VITE_API_URL}/translate/pages/${id}/`, {
-          method: 'DELETE',
-          headers: {
-            'Authorization': `Bearer ${accessToken}`
-          }
-        });
+        // const response = await fetch(`${import.meta.env.VITE_API_URL}/translate/pages/${id}/`, {
+        //   method: 'DELETE',
+        //   headers: {
+        //     'Authorization': `Bearer ${accessToken}`
+        //   }
+        // });
+        const response = await fetchWithAuth(`${import.meta.env.VITE_API_URL}/translate/pages/${id}/`, {
+            method: 'DELETE'
+          });
 
         if (response.ok) {
           Swal.fire({
@@ -180,16 +185,17 @@ const Translate = () => {
     setIsLoading(true);
     setError(null);
     try {
-      const accessToken = document.cookie
-        .split('; ')
-        .find(row => row.startsWith('access_token='))
-        ?.split('=')[1];
+      // const accessToken = document.cookie
+      //   .split('; ')
+      //   .find(row => row.startsWith('access_token='))
+      //   ?.split('=')[1];
 
-      const response = await fetch(`${import.meta.env.VITE_API_URL}/translate/pages/${pageId}/items/`, {
-        headers: {
-          'Authorization': `Bearer ${accessToken}`
-        }
-      });
+      // const response = await fetch(`${import.meta.env.VITE_API_URL}/translate/pages/${pageId}/items/`, {
+      //   headers: {
+      //     'Authorization': `Bearer ${accessToken}`
+      //   }
+      // });
+      const response = await fetchWithAuth(`${import.meta.env.VITE_API_URL}/translate/pages/${pageId}/items/`, {});
       const data = await response.json();
       
       if (response.ok) {
@@ -230,16 +236,17 @@ const Translate = () => {
 
   const fetchLanguages = async () => {
     try {
-      const accessToken = document.cookie
-        .split('; ')
-        .find(row => row.startsWith('access_token='))
-        ?.split('=')[1];
+      // const accessToken = document.cookie
+      //   .split('; ')
+      //   .find(row => row.startsWith('access_token='))
+      //   ?.split('=')[1];
 
-      const response = await fetch(`${import.meta.env.VITE_API_URL}/translate/languages/`, {
-        headers: {
-          'Authorization': `Bearer ${accessToken}`
-        }
-      });
+      // const response = await fetch(`${import.meta.env.VITE_API_URL}/translate/languages/`, {
+      //   headers: {
+      //     'Authorization': `Bearer ${accessToken}`
+      //   }
+      // });
+      const response = await fetchWithAuth(`${import.meta.env.VITE_API_URL}/translate/languages/`, {});
       if (response.status === 401) {
         window.location.href = '/login';
         return;
@@ -257,16 +264,17 @@ const Translate = () => {
 
   const fetchChats = async () => {
     try {
-      const accessToken = document.cookie
-        .split('; ')
-        .find(row => row.startsWith('access_token='))
-        ?.split('=')[1];
+      // const accessToken = document.cookie
+      //   .split('; ')
+      //   .find(row => row.startsWith('access_token='))
+      //   ?.split('=')[1];
 
-      const response = await fetch(`${import.meta.env.VITE_API_URL}/translate/pages/`, {
-        headers: {
-          'Authorization': `Bearer ${accessToken}`
-        }
-      });
+      // const response = await fetch(`${import.meta.env.VITE_API_URL}/translate/pages/`, {
+      //   headers: {
+      //     'Authorization': `Bearer ${accessToken}`
+      //   }
+      // });
+      const response = await fetchWithAuth(`${import.meta.env.VITE_API_URL}/translate/pages/`, {});
       const data = await response.json();
       
       // Transform the data to match our component's format
@@ -420,10 +428,11 @@ const Translate = () => {
 
   useEffect(() => {
     const connectWebSocket = () => {
-      const accessToken = document.cookie
-        .split('; ')
-        .find(row => row.startsWith('access_token='))
-        ?.split('=')[1];
+      // const accessToken = document.cookie
+      //   .split('; ')
+      //   .find(row => row.startsWith('access_token='))
+      //   ?.split('=')[1];
+      let accessToken = sessionStorage.getItem('access_token') || localStorage.getItem('access_token');
 
       if (!accessToken) {
         console.error('No access token found');
@@ -642,22 +651,30 @@ const Translate = () => {
         setIsPageMakerDisabled(false);
       }, 1000);
       try {
-        const accessToken = document.cookie
-          .split('; ')
-          .find(row => row.startsWith('access_token='))
-          ?.split('=')[1];
+        // const accessToken = document.cookie
+        //   .split('; ')
+        //   .find(row => row.startsWith('access_token='))
+        //   ?.split('=')[1];
 
-        const response = await fetch(`${import.meta.env.VITE_API_URL}/translate/pages/`, {
+        // const response = await fetch(`${import.meta.env.VITE_API_URL}/translate/pages/`, {
+        //   method: 'POST',
+        //   headers: {
+        //     'Authorization': `Bearer ${accessToken}`,
+        //     'Content-Type': 'application/json'
+        //   },
+        //   body: JSON.stringify({
+        //     title: inputMessage,
+        //     from_language: sourceLanguage.id,
+        //     to_language: targetLanguage.id
+        //   })
+        // });
+        const response = await fetchWithAuth(`${import.meta.env.VITE_API_URL}/translate/pages/`, {
           method: 'POST',
-          headers: {
-            'Authorization': `Bearer ${accessToken}`,
-            'Content-Type': 'application/json'
-          },
           body: JSON.stringify({
-            title: inputMessage,
-            from_language: sourceLanguage.id,
-            to_language: targetLanguage.id
-          })
+                title: inputMessage,
+                from_language: sourceLanguage.id,
+                to_language: targetLanguage.id
+              })
         });
 
         if (response.status === 201) {

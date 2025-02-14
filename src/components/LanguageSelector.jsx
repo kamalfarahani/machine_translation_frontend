@@ -1,6 +1,6 @@
 import React, { useState, useEffect, useRef } from 'react';
 import '../assets/css/languageselector.css';
-
+import {fetchWithAuth} from "./fetchjwt.js";
 const LanguageSelector = ({ onLanguageSelect, initialSource, initialTarget, disabled }) => {
   const [languages, setLanguages] = useState([]);
   const [isOpen, setIsOpen] = useState(false);
@@ -12,15 +12,15 @@ const LanguageSelector = ({ onLanguageSelect, initialSource, initialTarget, disa
   useEffect(() => {
     const fetchLanguages = async () => {
       try {
-        const accessToken = document.cookie
-          .split('; ')
-          .find(row => row.startsWith('access_token='))
-          ?.split('=')[1];
+        // const accessToken = document.cookie
+        //   .split('; ')
+        //   .find(row => row.startsWith('access_token='))
+        //   ?.split('=')[1];
 
-        const response = await fetch(`${import.meta.env.VITE_API_URL}/translate/languages/`, {
-          headers: {
-            'Authorization': `Bearer ${accessToken}`
-          }
+        const response = await fetchWithAuth(`${import.meta.env.VITE_API_URL}/translate/languages/`, {
+          // headers: {
+          //   'Authorization': `Bearer ${accessToken}`
+          // }
         });
         const data = await response.json();
         setLanguages(data);

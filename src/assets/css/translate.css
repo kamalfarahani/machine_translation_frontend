@@ -564,10 +564,18 @@ body {
   transform: translateX(-50%);
   opacity: 0;
   transition: opacity 0.2s ease;
-  box-shadow: -8px 0 10px -3px rgba(255, 255, 255, 0.8);
+  bottom: 8px;
+  /* box-shadow: -8px 0 10px -3px rgba(255, 255, 255, 0.8); */
   outline: none;
   border: none;
+  width: 50px;
+  height: 30px;
 }
+
+.rci-parent {
+  position: relative;
+}
+
 
 .recent-chat-item:hover .delete-page {
   opacity: 1;
@@ -650,4 +658,53 @@ body {
 .scrollable::-webkit-scrollbar-thumb:vertical:active,
 .scrollable::-webkit-scrollbar-thumb:vertical:hover {
   min-height: 30px;
+}
+
+
+.chat-input.welcome {
+  position: absolute;
+  width: 70%;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+}
+.chat-input {
+  /* z-index: 20; */
+
+}
+
+.chat-messages {
+  /* z-index: 30; */
+}
+
+.chat-section {
+  position: relative;
+}
+
+.translate-splash {
+  display: none;
+}
+
+.welcomer > img {
+  width: 70px;
+  
+}
+
+.welcome>.welcomer {
+  direction: rtl;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  align-content: center !important;
+text-align: center;
+  padding-bottom: 10px;
+  flex-direction: column;
+}
+
+.welcome>.welcomer > span {
+  margin-top: 15px !important;
+  color: black;
+  font-size: 1.2rem;
+  font-weight: 700;
+/*     height: 50% !important; */
 }

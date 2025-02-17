@@ -18,11 +18,13 @@ const WS_STATES = {
   DISCONNECTED: 'disconnected'
 };
 
-const RecentChatItem = ({ name, lastMessage, timestamp, onClick, id,selectedChat, setSelectedChat, fetchChats }) => {
+const RecentChatItem = ({ name, lastMessage, timestamp, onClick, id,selectedChat, setSelectedChat, fetchChats, setSourceLanguage, setTargetLanguage }) => {
   
   const selecId = selectedChat?.id || 0;
   
   return (
+    <div className="rci-parent">
+
     <div className={`recent-chat-item ${selecId === id ? 'selected' : ''}`} onClick={onClick}>
       <div className="topBar">
 
@@ -33,17 +35,21 @@ const RecentChatItem = ({ name, lastMessage, timestamp, onClick, id,selectedChat
       <div className="buttBar">
 
        <div className="chatTime">{timestamp}</div>
-       <button className="delete-page">
-        <FontAwesomeIcon icon={faTrash} onClick={() => deletePage(id, setSelectedChat, fetchChats)} />
-        {/* {id}  */}
-       </button>
        <div className="chatLang" dir="auto">{lastMessage}</div>
       </div>
+    </div>
+    
+
+    <button className="delete-page">
+        <FontAwesomeIcon icon={faTrash} onClick={() => deletePage(id, setSelectedChat, fetchChats, setSourceLanguage, setTargetLanguage)} />
+        {/* {id}  */}
+       </button>
+
     </div>
   );
 };
 
-const deletePage = (id, setSelectedChat, fetchChats) => {
+const deletePage = (id, setSelectedChat, fetchChats, setSourceLanguage, setTargetLanguage) => {
   Swal.fire({
     title: 'آیا مطمئن هستید؟',
     text: "این صفحه حذف خواهد شد!",
@@ -75,7 +81,7 @@ const deletePage = (id, setSelectedChat, fetchChats) => {
         const response = await fetchWithAuth(`${import.meta.env.VITE_API_URL}/translate/pages/${id}/`, {
             method: 'DELETE'
           });
-
+          //console.log("Del resp: ", response);
         if (response.ok) {
           Swal.fire({
             toast: true,
@@ -94,14 +100,19 @@ const deletePage = (id, setSelectedChat, fetchChats) => {
           // window.location.reload();
           // makeNewPage();
           setSelectedChat(null);
-          setInterval(()=>{
+          setSourceLanguage(null);
+          setTargetLanguage(null);
+      
+          setTimeout(()=>{
 
             fetchChats();
+            navigate("/translate", {replace: true});
           },100);
         } else {
           throw new Error('Failed to delete page');
         }
-      } catch (error) {
+      } 
+      catch (error) {
         Swal.fire({
           toast: true,
           position: 'top-end',
@@ -117,7 +128,7 @@ const deletePage = (id, setSelectedChat, fetchChats) => {
             popup: 'swal-persian'
           }
         });
-        // console.log(error);
+        console.log(error);
       }
       
     }
@@ -205,6 +216,7 @@ const Translate = () => {
         // Sort messages by ID
         const sortedMessages = displayMessages.sort((a, b) => a.id - b.id);
         setMessages(sortedMessages);
+        // setIsLoading(false);
       } else {
         setError('Failed to load translations');
       }
@@ -221,6 +233,7 @@ const Translate = () => {
     setSourceLanguage(null);
     setTargetLanguage(null);
     setSelectedChat(null);
+    navigate("/translate", { replace: true });
   }
 
   const handleChatClick = (chat) => {
@@ -280,42 +293,47 @@ const Translate = () => {
       const data = await response.json();
       
       // Transform the data to match our component's format
-      const transformedChats = data.map(chat => {
-        const fromLanguage = languages.find(lang => lang.id === chat.from_language)?.name || 'Unknown';
-        const toLanguage = languages.find(lang => lang.id === chat.to_language)?.name || 'Unknown';
-        
-        return {
-          id: chat.id,
-          chat_id: chat.id,
-          name: chat.title,
-          timestamp: formatDate(chat.created_at),
-          lastMessage: `${fromLanguage} to ${toLanguage}`,
-          fromLanguage: chat.from_language,
-          toLanguage: chat.to_language
-        };
-      });
+      const transformedChats = data
+        .map(chat => {
+          const fromLanguage = languages.find(lang => lang.id === chat.from_language)?.name || 'Unknown';
+          const toLanguage = languages.find(lang => lang.id === chat.to_language)?.name || 'Unknown';
+          
+          return {
+            id: chat.id,
+            chat_id: chat.id,
+            name: chat.title,
+            timestamp: formatDate(chat.created_at),
+            lastMessage: `${fromLanguage} to ${toLanguage}`,
+            fromLanguage: chat.from_language,
+            toLanguage: chat.to_language
+          };
+        })
+        .sort((a, b) => b.id - a.id); // Sort in descending order (newest first)
       
-      setRecentChats(transformedChats.reverse());
+      setRecentChats(transformedChats);
     } catch (error) {
       console.error('Error fetching chats:', error);
     }
   };
 
   useEffect(() => {
-    if (pageId) {
-      setUrlLoading(true);
-    }
-    
-    if (pageId && recentChats.length > 0) {
+    console.log("pofyooz effect");
+    let isActive = true; // For cleanup
+
+    if (pageId && recentChats.length > 0 && !urlLoading) {
       const targetChat = recentChats.find(chat => chat.id === parseInt(pageId));
-      if (targetChat) {
+      
+      if (targetChat && isActive) {
+        setUrlLoading(true);
         handleChatClick(targetChat);
-      } else {
-        // If chat with pageId doesn't exist, redirect to /translate
-        setUrlLoading(false);
+      } else if (!targetChat && isActive) {
         navigate('/translate', { replace: true });
       }
     }
+
+    return () => {
+      isActive = false;
+    };
   }, [pageId, recentChats]);
 
   // useEffect(() => {
@@ -692,9 +710,12 @@ const Translate = () => {
           
           setSelectedChat(temp);
           setInputMessage('');
-          
           console.log("Current chat set to:", data.id);
-          
+          setMessages([]);
+          setTimeout(()=>{
+            navigate(`/translate/page/${data.id}`);
+            // window.location.reload();
+          }, 300);
           Swal.fire({
             toast: true,
             position: 'top-end',
@@ -819,7 +840,11 @@ const Translate = () => {
               </>
             )}
           </div>
-          <div className="chat-input">
+          <div className={`chat-input ${!selectedChat && !pageId? 'welcome':''}`}>
+            {!selectedChat && !pageId && <div className="welcomer">
+              <img src="/assets/gifs/6.gif" className='bot-think' gif/>
+              <span>سلام، موضوع ترجمه جدیدتون چیه ؟</span>
+            </div>}
             {/* <i>last mess id {
               messages.length > 0 
               ? Math.ceil(Math.max(...messages.map(m => m.id)) / 2)
@@ -935,6 +960,8 @@ const Translate = () => {
                 selectedChat={selectedChat}
                 setSelectedChat={setSelectedChat}
                 fetchChats={fetchChats}
+                setSourceLanguage={setSourceLanguage}
+                setTargetLanguage={setTargetLanguage}
               />
             ))}
           </div>

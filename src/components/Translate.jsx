@@ -160,6 +160,44 @@ const Translate = () => {
   const [lastUpdatedMessage, setLastUpdatedMessage] = useState(null);
   const textAreaRef = useRef(null);
 
+  const sentences = [
+    "ترجمه ی کتاب بوف کور",
+    "ضرب المثل های کهن پارسی",
+    "رمان های پر فروش جهان"
+  ];
+  const [placeholderText, setPlaceholderText] = useState(sentences[0]);
+  const [sentenceIndex, setSentenceIndex] = useState(0);
+  const [charIndex, setCharIndex] = useState(0);
+  const [isDeleting, setIsDeleting] = useState(false);
+
+  useEffect(() => {
+    if (import.meta.env.VITE_ENABLE_TYPING_EFFECT !== 'true' || selectedChat !== null) {
+      // setPlaceholderText()
+      return;
+    }
+    // console.log(import.meta.env.VITE_ENABLE_TYPING_EFFECT);
+    const typingSpeed = isDeleting ? 50 : 150;
+    const currentSentence = sentences[sentenceIndex];
+
+    const timeout = setTimeout(() => {
+      if (isDeleting) {
+        setPlaceholderText(prev => prev.slice(0, -1));
+        if (placeholderText === '') {
+          setIsDeleting(false);
+          setSentenceIndex((prev) => (prev + 1) % sentences.length);
+        }
+      } else {
+        if (placeholderText.length < currentSentence.length) {
+          setPlaceholderText(currentSentence.slice(0, placeholderText.length + 1));
+        } else {
+          setTimeout(() => setIsDeleting(true), 2000);
+        }
+      }
+    }, typingSpeed);
+
+    return () => clearTimeout(timeout);
+  }, [placeholderText, isDeleting, sentenceIndex, selectedChat]);
+
   const isNearBottom = () => {
     if (chatContainerRef.current) {
       const { scrollTop, scrollHeight, clientHeight } = chatContainerRef.current;
@@ -317,7 +355,6 @@ const Translate = () => {
   };
 
   useEffect(() => {
-    console.log("pofyooz effect");
     let isActive = true; // For cleanup
 
     if (pageId && recentChats.length > 0 && !urlLoading) {
@@ -845,23 +882,13 @@ const Translate = () => {
               <img src="/assets/gifs/6.gif" className='bot-think' gif/>
               <span>سلام، موضوع ترجمه جدیدتون چیه ؟</span>
             </div>}
-            {/* <i>last mess id {
-              messages.length > 0 
-              ? Math.ceil(Math.max(...messages.map(m => m.id)) / 2)
-              : 0
-            }</i>
-            <i>twice is {
-              messages.length > 0 
-              ? Math.ceil(Math.max(...messages.map(m => m.id)) / 2)*2
-              : 0
-            }</i> */}
           <textarea
               ref={textAreaRef}
               dir="auto"
               value={inputMessage}
               onChange={(e) => setInputMessage(e.target.value)}
               onKeyPress={handleKeyPress}
-              placeholder={selectedChat==null ? "عنوان صفحه ی جدید را وارد نمایید": "...متن خود را وارد نمایید"}
+              placeholder={selectedChat !== null ? "...متن خود را وارد نمایید" : import.meta.env.VITE_ENABLE_TYPING_EFFECT==='true'?placeholderText:"عنوان صفحه ی جدید را وارد نمایید"}
               rows={1}
               className='chat-textarea'
               style={{

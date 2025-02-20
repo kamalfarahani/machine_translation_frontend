@@ -213,12 +213,27 @@ const Translate = () => {
     },500); // make it easier to load
   }, []);
 
+  // const scrollToBottom = () => {
+  //   if (chatContainerRef.current) {
+  //     chatContainerRef.current.scrollTop = chatContainerRef.current.scrollHeight;
+  //   }
+  // };
   const scrollToBottom = () => {
     if (chatContainerRef.current) {
-      chatContainerRef.current.scrollTop = chatContainerRef.current.scrollHeight;
+      const lastChild = chatContainerRef.current.lastElementChild;
+      if (lastChild) {
+        lastChild.scrollIntoView({ block: "end", behavior: "instant" });
+      }
     }
   };
-
+  // const scrollToBottom = () => {
+  //   if (chatContainerRef.current) {
+  //     chatContainerRef.current.scrollTo({
+  //       top: chatContainerRef.current.scrollHeight,
+  //       behavior: 'auto'
+  //     });
+  //   }
+  // };
   useEffect(() => {
     if (urlLoading) {
       setUrlLoading(false);

@@ -577,12 +577,13 @@ body {
 }
 
 
-.recent-chat-item:hover .delete-page {
+.recent-chat-item:hover + .delete-page {
   opacity: 1;
 }
 
 .delete-page:hover {
   outline: none;
+  opacity: 1;
   /* cursor: pointer; */
 }
 

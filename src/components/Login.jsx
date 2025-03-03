@@ -8,7 +8,7 @@ import '../assets/css/sweet-alert-custom.css';
 import {MDCTextField} from '@material/textfield';
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
 import { faEye, faEyeSlash } from '@fortawesome/free-solid-svg-icons';
-
+import "../assets/css/login-responsive.css";
 
 
 function Login() {

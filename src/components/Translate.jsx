@@ -1,7 +1,7 @@
 import React, { useState, useEffect, useRef } from 'react';
 import '../assets/css/translate.css';
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
-import { faAnglesLeft, faAnglesRight, faRotate, faBars, faXmark, faHome, faPlus, faTrash } from '@fortawesome/free-solid-svg-icons';
+import { faAnglesLeft, faAnglesRight, faRotate, faBars, faXmark, faHome, faPlus, faTrash, faArrowLeft, faArrowRight } from '@fortawesome/free-solid-svg-icons';
 import MessageCard from './MessageCard';
 import TranslateSplash from './TranslateSplash';
 import LanguageSelector from './LanguageSelector';
@@ -10,7 +10,7 @@ import Swal from "sweetalert2";
 import { useNavigate, useParams, Link } from 'react-router-dom';
 import { usePreloadImages } from './AnimationHandler';
 import {fetchWithAuth} from './fetchjwt.js';
-
+import "../assets/css/translate-responsive.css";
 // WebSocket connection states
 const WS_STATES = {
   CONNECTING: 'connecting',
@@ -142,7 +142,9 @@ const Translate = () => {
   const [isLoading, setIsLoading] = useState(false);
   const [error, setError] = useState(null);
   const [inputMessage, setInputMessage] = useState('');
-  const [isMenuCollapsed, setIsMenuCollapsed] = useState(false);
+  const [isMenuCollapsed, setIsMenuCollapsed] = useState(true);
+  const [hasMounted, setHasMounted] = useState(false);
+  const [wasMenuOpen, setWasMenuOpen] = useState(false);
   const [recentChats, setRecentChats] = useState([]);
   const [selectedChat, setSelectedChat] = useState(null);
   const [sourceLanguage, setSourceLanguage] = useState(null);
@@ -152,6 +154,7 @@ const Translate = () => {
   const [recentChatsOpacity, setRecentChatsOpacity] = useState(100);
   const [urlLoading, setUrlLoading] = useState(false);
   const chatContainerRef = useRef(null);
+  const sideMenuRef = useRef(null);
   const pageMakerButton = useRef(null);
   const [isPageMakerDisabled, setIsPageMakerDisabled] = useState(false);
   const navigate = useNavigate();
@@ -159,6 +162,7 @@ const Translate = () => {
   const [pendingScroll, setPendingScroll] = useState(false);
   const [lastUpdatedMessage, setLastUpdatedMessage] = useState(null);
   const textAreaRef = useRef(null);
+  const [windowWidth, setWindowWidth] = useState(window.innerWidth);
 
   const sentences = [
     "ترجمه ی کتاب بوف کور",
@@ -197,6 +201,16 @@ const Translate = () => {
 
     return () => clearTimeout(timeout);
   }, [placeholderText, isDeleting, sentenceIndex, selectedChat]);
+
+  useEffect(() => {
+    setHasMounted(true);
+  }, []);
+
+  useEffect(() => {
+    if (hasMounted) {
+      setWasMenuOpen(!isMenuCollapsed);
+    }
+  }, [isMenuCollapsed, hasMounted]);
 
   const isNearBottom = () => {
     if (chatContainerRef.current) {
@@ -849,6 +863,39 @@ const Translate = () => {
     });
   }, []);
 
+  useEffect(() => {
+    const handleResize = () => {
+      setWindowWidth(window.innerWidth);
+    };
+    
+    // Check if user is on mobile device (width <= 768px) on first load
+    if (window.innerWidth >= 768) {
+      setIsMenuCollapsed(false);
+    }
+    
+    window.addEventListener('resize', handleResize);
+    return () => window.removeEventListener('resize', handleResize);
+  }, []);
+
+  useEffect(() => {
+    const handleClickOutside = (event) => {
+      if (
+        !isMenuCollapsed && 
+        sideMenuRef.current && 
+        !sideMenuRef.current.contains(event.target) &&
+        !event.target.closest('.mobile-menu-trigger') &&
+        window.innerWidth <= 768
+      ) {
+        setIsMenuCollapsed(true);
+      }
+    };
+
+    document.addEventListener('mousedown', handleClickOutside);
+    return () => {
+      document.removeEventListener('mousedown', handleClickOutside);
+    };
+  }, [isMenuCollapsed]);
+
   return (
     <div className="translate-page">
       <div className="connection-status" title={`WebSocket: ${wsStatus}`}>
@@ -919,22 +966,8 @@ const Translate = () => {
                 background: "white"
               }}
             />
-          {/* 
-  <input
-              type="text"
-              dir="auto"
-              value={inputMessage}
-              onChange={(e) => setInputMessage(e.target.value)}
-              onKeyPress={ handleKeyPress}
-              placeholder={selectedChat==null ? "عنوان صفحه ی جدید را وارد نمایید": "...متن خود را وارد نمایید"}
-            /> */}
-            {/* <p>diag: {lang}</p> */}
-            {/* <button onClick={()=>{
-              console.log(languages);
-            }}>a</button> */}
             <div className="second-row" dir="ltr">
               <div className="west">
-                {/* <button className='changeLanguage'> */}
                   <LanguageSelector 
                   className="languageChanger"
                     onLanguageSelect={handleLanguageSelect}
@@ -1008,6 +1041,40 @@ const Translate = () => {
             ))}
           </div>
         </div>
+          
+        <div className="side-menu-mobile">
+            <Link className="prof-parent" to="/dashboard">
+            
+            <button className="profile-button" ><img src="https://img.icons8.com/ios-filled/50/000000/user-male-circle.png" alt="" /></button>
+            </Link>
+            <i className="title">{ selectedChat?.name }</i>
+            <button className={`mobile-menu-trigger ${isMenuCollapsed ? 'black':'white'}`} onClick={()=>{setIsMenuCollapsed(!isMenuCollapsed)}}>
+              
+              <FontAwesomeIcon icon={isMenuCollapsed ? faBars : faArrowRight} />
+              
+            </button>
+            <div className={`side-mobile ${hasMounted && isMenuCollapsed ? 'collapsed':''} ${hasMounted && wasMenuOpen && isMenuCollapsed ? 'animate' : ''}`} ref={sideMenuRef}>
+              <button className="side-new" onClick={()=>{makeNewPage(); setIsMenuCollapsed(true);}}> ایجاد صفحه جدید +</button>
+              {recentChats.map((chat) => (
+                <RecentChatItem
+                  key={chat.id}
+                  name={chat.name}
+                  timestamp={chat.timestamp}
+                  lastMessage={chat.lastMessage}
+                  onClick={() => {handleChatClick(chat);setIsMenuCollapsed(true); }}
+                  id={chat.id}
+                  selectedChat={selectedChat}
+                  setSelectedChat={setSelectedChat}
+                  fetchChats={fetchChats}
+                  setSourceLanguage={setSourceLanguage}
+                  setTargetLanguage={setTargetLanguage}
+                />
+              ))}
+              <div className="gap-filler"></div>
+            </div>
+
+        </div>
+        {!isMenuCollapsed && windowWidth <= 768 && <div className="menu-overlay" onClick={() => setIsMenuCollapsed(true)}></div>}
       </div>
     </div>
   );

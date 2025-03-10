@@ -1017,9 +1017,9 @@ const Translate = () => {
             <FontAwesomeIcon icon={isMenuCollapsed ? faBars : faXmark} />
           </button>
           <button onClick={makeNewPage} className="plus-button "><FontAwesomeIcon icon={faPlus} /></button>
-          <button className="profile-button"><img src="https://img.icons8.com/ios-filled/50/000000/user-male-circle.png" alt="" /></button>
           <Link to="/dashboard" className="home-link">
-            <button className="home-button"><FontAwesomeIcon icon={faHome} /></button>
+          <button className="profile-button"><img src="https://img.icons8.com/ios-filled/50/000000/user-male-circle.png" alt="" /></button>
+            {/* <button className="home-button"><FontAwesomeIcon icon={faHome} /></button> */}
           </Link>
           
           <hr />

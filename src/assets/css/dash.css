@@ -174,7 +174,22 @@
     }
 
     @media screen and (max-width: 768px) {
-        .data-container {
+        .latestData {
+            /*     display: none; */
+                margin: 0 0 5px 0;
+                width: 70%;
+                max-width: 300px;
+            }
+            
+            .wrapper {
+                display: flex;
+                flex-direction: column;
+                justify-content: center;
+                align-items: center;
+            }
+            
+
+            .data-container {
             column-count: 2;
             width: 100%;
             overflow: visible !important;
@@ -284,6 +299,20 @@
             scrollbar-width: thin;
             scrollbar-color: rgba(255, 255, 255, 0.3) rgba(0, 0, 0, 0.1);
         }
+
+        .wrapper {
+            padding-top: 7px !important;
+
+        }
+
+        .latestData {
+            text-shadow: 1px 1px 20px white;
+            background-color: rgba(255, 255, 255, 0.45) !important;
+            /* background-color: red !important; */
+            /* color: white !important; */
+            /* -webkit-text-stroke: 1px red; */
+            /* color: white !important; */
+        }
     }
 
     .latestData {
@@ -291,15 +320,27 @@
         font-weight: 700;
         font-size: 1.5rem;
         padding-bottom: 1.5rem;
-        background-color: rgba(255,255,255,0.5);
+        background-color: rgba(255,255,255,0.3);
         padding: 10px 0;     
-        width: 80%;
+        width: 100%;
+        max-width: 300px;
         /* align-self: center; */
         justify-self: center;
         border-radius: 10px;
+        margin: 0 0 5px 0;
+
     }
 
 
+    .wrapper {
+        padding-top: 50px;
+        display: flex;
+        flex-direction: column;
+        justify-content: center;
+        align-items: center;
+    }
+    
+    
 
 
     .butts {

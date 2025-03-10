@@ -164,7 +164,8 @@ const formatDate = (dateString) => {
   <div className="dashboard">
     <div className="info-container">
       <div className="west">
-        <img src="https://img.freepik.com/premium-photo/picture-cheerful-young-man-dressed-black-t-shirt-standing-white-background-holding-laptop-computer-look-camera_171337-86478.jpg" className="user-photo" alt="" />
+        {/* https://img.freepik.com/premium-photo/picture-cheerful-young-man-dressed-black-t-shirt-standing-white-background-holding-laptop-computer-look-camera_171337-86478.jpg */}
+        <img src="/assets/sampledude.avif" className="user-photo" alt="" />
       </div>
       <div className="east">
         <div className="rows row1">
@@ -202,16 +203,19 @@ const formatDate = (dateString) => {
         </div>
       </div>
     </div>
-    <div className="data-container">
-      <div className="latestData">
+    <div className="wrapper">
+    <div className="latestData">
         آخرین ترجمه ها: 
       </div>
+    <div className="data-container">
+      
       {chats.map((item, index) => (
         <RecentPageItem key={index} name={item.input_text} date={item.created_at} page={item.page} />
       ))}
       {/* {chats.toString()} */}
     </div>
   </div>
+    </div>
     
     
     

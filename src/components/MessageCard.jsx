@@ -4,10 +4,18 @@ import '../assets/css/messagecard.css';
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
 import { faCopy, faThumbsUp, faThumbsDown, faTrash, faRotate } from '@fortawesome/free-solid-svg-icons';
 import Swal from 'sweetalert2';
+import {fetchWithAuth} from './fetchjwt.js';
+import { ShowRandomAnimation, usePreloadImages, NotSoRandomAnimation } from './AnimationHandler';
 
-const MessageCard = ({ message, sender, chatId, messageId, isLastMessage, onDelete }) => {
+const MessageCard = ({ message, sender, chatId, messageId, isLastMessage, onDelete, status, requestTranslation, handlePendingMessage }) => {
+  if (status === "DELETED") return null;
+
   const [showMenu, setShowMenu] = useState(false);
   const menuRef = useRef(null);
+  // status = "PENDING";
+  if(status == "PENDING" && sender == "Assistant") {
+    message = "در حال ترجمه ";
+  }
 
   useEffect(() => {
     const handleClickOutside = (event) => {
@@ -25,7 +33,55 @@ const MessageCard = ({ message, sender, chatId, messageId, isLastMessage, onDele
     setShowMenu(!showMenu);
   };
 
-  const handleOptionClick = (option) => {
+  const reaction = async (react) => {
+    let mess = 0;
+        if (sender == "Assistant") {
+          mess = messageId / 2;
+        } else {
+          mess = (messageId + 1)/2;
+        }
+    try {
+      const response = await fetchWithAuth(`${import.meta.env.VITE_API_URL}/translate/items/${mess}/react/`, {
+        method: 'POST',
+        body: JSON.stringify({ 'reaction':react }),
+      });
+
+      if (response.ok) {
+        Swal.fire({
+          toast: true,
+          position: 'top-end',
+          icon: 'success',
+          title: 'بازخورد ارسال شد',
+          timer: 3000,
+          timerProgressBar: true,
+          showConfirmButton: false,
+          customClass: {
+            title: 'swal-persian',
+            popup: 'swal-persian'
+          }
+        });
+      } else {
+        throw new Error('Failed to delete message');
+      }
+    } catch (e) {
+      Swal.fire({
+        toast: true,
+        position: 'top-end',
+        icon: 'error',
+        title: 'خطا در ارسال بازخورد',
+        timer: 3000,
+        timerProgressBar: true,
+        showConfirmButton: false,
+        customClass: {
+          title: 'swal-persian',
+          content: 'swal-persian',
+          popup: 'swal-persian'
+        }
+      });
+    }
+  }
+
+  const handleOptionClick = async (option) => {
     switch(option) {
       case 'copy':
         navigator.clipboard.writeText(message);
@@ -54,16 +110,19 @@ const MessageCard = ({ message, sender, chatId, messageId, isLastMessage, onDele
               } else {
                 mess = (messageId + 1)/2;
               }
-              const accessToken = document.cookie
-                .split('; ')
-                .find(row => row.startsWith('access_token='))
-                ?.split('=')[1];
+              // const accessToken = document.cookie
+              //   .split('; ')
+              //   .find(row => row.startsWith('access_token='))
+              //   ?.split('=')[1];
 
-              const response = await fetch(`${import.meta.env.VITE_API_URL}/translate/items/${mess}/`, {
-                method: 'DELETE',
-                headers: {
-                  'Authorization': `Bearer ${accessToken}`
-                }
+              // const response = await fetch(`${import.meta.env.VITE_API_URL}/translate/items/${mess}/`, {
+              //   method: 'DELETE',
+              //   headers: {
+              //     'Authorization': `Bearer ${accessToken}`
+              //   }
+              // });
+              const response = await fetchWithAuth(`${import.meta.env.VITE_API_URL}/translate/items/${mess}/`, {
+                method: 'DELETE'
               });
 
               if (response.ok) {
@@ -105,10 +164,24 @@ const MessageCard = ({ message, sender, chatId, messageId, isLastMessage, onDele
         });
         break;
       case 'good':
+        await reaction("LIKE");
         // Handle good feedback
         break;
       case 'bad':
+        await reaction("DISLIKE");
         // Handle bad feedback
+        break;
+      case 'retranslate': 
+        let mess = 0;
+        if (sender == "Assistant") {
+          mess = messageId / 2;
+        } else {
+          mess = (messageId + 1)/2;
+        }
+        const ans = await requestTranslation(mess, "retranslate");
+        if (ans ) {
+          handlePendingMessage(mess * 2, sender);
+        }
         break;
     }
     setShowMenu(false);
@@ -125,7 +198,8 @@ const MessageCard = ({ message, sender, chatId, messageId, isLastMessage, onDele
         {message.split('\n').map((line, index, array) => (
           <React.Fragment key={index}>
             {line}
-            {index < array.length - 1 && <br />}
+            {index < array.length - 1 && <br />} {status == "PENDING" && sender == "Assistant" && <NotSoRandomAnimation messageId={messageId} />}
+            {/* {messageId} */}
           </React.Fragment>
         ))}
       </div>
@@ -188,6 +262,9 @@ const MessageCard = ({ message, sender, chatId, messageId, isLastMessage, onDele
           )}
         </div>
       )}
+
+      {messageId !== "welcome-msg" && (
+
       <div className="under-bar">
         <button className="dislike"
           onClick={() => handleOptionClick('bad')}
@@ -217,7 +294,9 @@ const MessageCard = ({ message, sender, chatId, messageId, isLastMessage, onDele
           <FontAwesomeIcon icon={faTrash} />
         </button>
       </div>
-    </div>
+      )}
+
+</div>
   );
 };
 

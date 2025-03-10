@@ -1,0 +1,266 @@
+.side-menu-mobile {
+    display: none;
+}
+@media screen and (max-width: 768px) {
+    .side-menu-mobile {
+        display: block;
+    }
+    .chat-input.welcome {
+        width: 100%;
+    }
+    
+    .chat-input {
+        width: calc(100%);
+        /* margin-right: 20px; */
+        align-self: center;
+        position: absolute;
+        bottom: 30px;
+
+        
+    }
+    
+    .translate-container {
+        gap: 0;
+        padding: 0;
+    }
+    
+    .side-menu {
+        display: none;
+    }
+    
+    
+    .chat-section {
+        width: 90vw;
+        height: 90vh;
+    }
+    
+    .translate-container {
+        width: 95vw !important;
+    }
+    
+    .chat-messages {
+        padding: 0;
+    }
+
+    .mobile-menu-trigger {
+        display: block;
+        color: #183153;
+        background: 0;
+/*         text-shadow: 1px solid black; */
+/*         box-shadow: 1px 1px 3px black; */
+/*         border: 2px solid #183153; */
+        border-radius: 10px;
+        padding: 4px 0 0 0;
+        height: 40px;
+        width: 40px;
+/*         font-size: 1.3rem; */
+        position: absolute;
+        top: 5px;
+        left: 5px;
+        outline: none !important;
+        z-index: 201;
+        border: 0;
+        transition: all 0.3s ease;
+    }
+    
+    .mobile-menu-trigger:hover {
+        outline: none !important;
+        border: none;
+    }
+    
+    .side-mobile {
+        position: absolute;
+        left: 0;
+        top: 0px;
+        background-color: rgba(3,9,16,0.65);
+        width: 70%;
+        padding: 50px 10px 10px 10px;
+        height: calc(100vh);
+        
+        z-index: 200 !important;
+        transform: translateX(-100%);
+        opacity: 0;
+        overflow-y: auto;
+        overflow-x: hidden;
+        border-bottom: 1px solid black;
+        -webkit-overflow-scrolling: touch;
+    }
+
+    .gap-filler {
+        height: 120px;
+        width: 1px;
+    }
+    
+    /* Not collapsed - menu is visible */
+    .side-mobile:not(.collapsed) {
+        animation: slideInRight 0.3s forwards;
+    }
+    
+    /* Collapsed - menu is hidden */
+    .side-mobile.collapsed {
+        /* No animation on initial load, just maintain the hidden state */
+    }
+    
+    /* Animation for closing only when explicitly triggered */
+    .side-mobile.collapsed.animate {
+        animation: slideOutLeft 0.3s forwards;
+    }
+    
+    @keyframes slideInRight {
+        0% {
+            transform: translateX(-100%);
+            opacity: 0;
+        }
+        100% {
+            transform: translateX(0);
+            opacity: 1;
+        }
+    }
+    
+    @keyframes slideOutLeft {
+        0% {
+            transform: translateX(0);
+            opacity: 1;
+        }
+        100% {
+            transform: translateX(-100%);
+            opacity: 0;
+        }
+    }
+    
+    .message-card {
+        position: relative;
+        z-index: 100;
+    }
+    
+    .recent-chat-item {
+        border-radius: 10px !important;
+        margin-bottom: 3px;
+    }
+    
+    .mobile-menu-trigger.white {
+        color: white;
+    }
+    
+    /* Icon transition animation */
+    .mobile-menu-trigger svg {
+        transition: transform 0.3s ease;
+    }
+    
+    .mobile-menu-trigger:not(.black) svg {
+        transform: rotate(-180deg);
+    }
+
+    .chat-messages {
+        max-height: calc(100% - 175px);
+        overflow-y: scroll;
+        overflow-x: hidden;
+        display: flex;
+    }
+
+    .message-card.sent {
+        margin-right: 10px;
+    }
+
+    .prof-parent>.profile-button {
+        position: absolute;
+        top: 5px;
+        right: 5px;
+        width: 35px;
+        height: 35px;
+/*         padding: 0; */
+/*         margin-top: -1px; */
+    }
+    .prof-parent>.profile-button>img {
+        width: 35px;
+        height: 35px;
+        margin-top: -1px;
+/*         margin-bottom: -2px !important; */
+    }
+    .connection-status {
+        top: 30px ;
+        right: 30px;
+    }
+
+
+    .side-new {
+        width: 100%;
+/*         background: rgba(245,245,245,0.95); */
+        color: red;
+        padding: 12px 0;
+        margin-bottom: 10px;
+        box-shadow: 1px 1px 3px black;
+        outline: none !important;
+        
+        padding: 0.8rem;
+        border-radius: 8px;
+        background: #f5f5f5;
+        cursor: pointer;
+        transition: background 0.2s;
+        border: 0;
+    }
+    
+    .side-new:hover {
+        outline: none !important;
+        border: 0;
+    }
+    
+    .title {
+        color: black;
+        position: absolute;
+        top: 17px;
+        font-weight: bold;
+        left: 50%;
+        transform: translateX(-50%);
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        max-width: 60%;
+        /* direction: ; */
+        unicode-bidi: plaintext;
+        text-align: start;
+    }
+
+
+    .side-mobile::-webkit-scrollbar {
+        width: 10px;
+        cursor: pointer;
+      }
+      
+      .side-mobile::-webkit-scrollbar-track {
+        background: transparent;
+        border-radius: 10px;
+        cursor: pointer;
+      }
+      
+      .side-mobile::-webkit-scrollbar-thumb { 
+        background-color: rgba(155, 155, 155, 0.5);
+        border-radius: 10px;
+        border: 2px solid transparent;
+        background-clip: padding-box;
+        cursor: pointer;
+      }
+      
+      .side-mobile::-webkit-scrollbar-thumb:hover {
+        background-color: rgba(155, 155, 155, 0.8);
+      }
+      
+      .side-mobile::-webkit-scrollbar-thumb:vertical:active,
+      .side-mobile::-webkit-scrollbar-thumb:vertical:hover {
+        min-height: 30px;
+      }
+      
+    
+    
+}
+
+/* Menu overlay styling - will only be shown via JS when screen width <= 768px */
+.menu-overlay {
+    position: fixed;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 100%;
+    background-color: rgba(0, 0, 0, 0.5);
+    z-index: 199;
+}

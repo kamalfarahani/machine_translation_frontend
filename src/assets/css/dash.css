@@ -1,0 +1,363 @@
+.dashboard {
+    /*     background: rgba(255,255,255,0.3); */
+         background-blend-mode: blue; 
+        backdrop-filter: blur(5px);
+        width: 100vw;
+        height: 100vh;
+    /*     padding-top: 20%; */
+        display: grid;
+        align-items: center;
+        grid-template-columns: 4fr 8fr;
+        direction: rtl;
+        padding: 0 7%;
+        overflow: hidden; /* Prevent double scrollbars */
+    }
+    
+    
+    .info-container {
+        background: rgba(255,255,255,0.5);
+        width: 300px;
+    /*     max-width: 300px; */
+        min-width: 300px;
+        /* position: absolute; */
+        /* right: 7%; */
+        /* top: 50%; */
+        /* transform: translateY(-50%); */
+    /*     height: 60%; */
+        
+        backdrop-filter: blur(10px);
+        border-radius: 30px;
+    }
+    
+    .user-photo {
+        margin: 30px 0 0 0;
+        border-radius: 30px;
+        object-fit: cover;
+        object-position: center center;
+        max-width: 200px;
+        max-height: 200px;
+        aspect-ratio: 1;
+        /*     border: 2px solid #E82340; */
+    }
+    .east {
+        padding-top: 30px;
+        padding-bottom: 30px;
+    }
+    
+    .rows {
+        display: flex;
+        justify-content: space-between;
+        flex-direction: flex-start;
+        direction: rtl;
+        padding: 10px 20px;
+    }
+    
+    .rows>.even {
+        font-size: 1.2rem;
+        color: #E82340;
+        font-weight: 700;
+    }
+    
+    .rows > .odd {
+        color: black;
+        font-size: 1.1rem;
+    }
+    
+    .page {
+        background-color: rgba(255,255,255,0.3);
+        border-radius: 10px;
+        color: black;
+        width: 200px;
+        height: 100px;
+        display: flex;
+        flex-direction: column;
+        justify-content: space-between;
+        padding: 15px;
+        box-shadow: 0 2px 5px rgba(0, 0, 0, 0.1);
+    }
+    
+    .ptitle {
+        display: -webkit-box;
+        -webkit-line-clamp: 3;
+        -webkit-box-orient: vertical;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        margin-bottom: 5px;
+    }
+
+    .creat {
+        font-size: 0.9rem;
+        color: #666;
+    }
+    
+    .page-item {
+        display: inline-block;
+        margin: 5px;
+        vertical-align: top;
+        transition: transform 0.2s ease;
+    }
+
+    .page-item:hover {
+        transform: scale(1.03);
+        z-index: 1;
+    }
+    
+    /* Add styling for content container to limit to 3 lines with ellipsis */    
+    .data-container {
+        /* width: calc(60%); */
+        /* padding-left: 5%; */
+        /* max-height: 80vh; */
+        align-items: start;
+        /* display: ; */
+        overflow-y: auto;
+        text-align: center;
+        
+        /* Masonry-like layout */
+        column-count: 4;
+        column-gap: 5px;
+        overflow-x: hidden;
+        /* Custom scrollbar styling */
+        scrollbar-width: thin; /* Firefox */
+        scrollbar-color: rgba(255, 255, 255, 0.3) rgba(0, 0, 0, 0.1); /* Firefox */
+        height: 80vh;
+    }
+
+    /* Make items break across columns properly */
+    .data-container > * {
+        break-inside: avoid;
+        margin-bottom: 5px;
+    }
+
+    @media (max-width: 1600px) {
+        .data-container {
+            column-count: 3;
+        }
+        .page {
+            width: 200px;
+        }
+    }
+
+    /* Responsive adjustments */
+    @media (max-width: 1400px) {
+        .data-container {
+            column-count: 3;
+        }
+        .page {
+            width: 200px;
+        }
+    }
+
+    @media (max-width: 1200px) {
+        .data-container {
+            column-count: 3;
+        }
+        .page {
+            width: 150px;
+        }
+    }
+
+
+
+    @media (max-width: 1000px) {
+        .data-container {
+            column-count: 2;
+        }
+    }
+
+    @media screen and (max-width: 880px) {
+        .data-container {
+            column-count: 2;
+        }
+        .page {
+            width: 150px;
+        }
+    }
+
+    @media screen and (max-width: 768px) {
+        .latestData {
+            /*     display: none; */
+                margin: 0 0 5px 0;
+                width: 70%;
+                max-width: 300px;
+            }
+            
+            .wrapper {
+                display: flex;
+                flex-direction: column;
+                justify-content: center;
+                align-items: center;
+            }
+            
+
+            .data-container {
+            column-count: 2;
+            width: 100%;
+            overflow: visible !important;
+            height: auto !important;
+            padding-bottom: 20px;
+            scrollbar-width: none; /* Firefox */
+        }
+
+        .data-container::-webkit-scrollbar {
+            display: none; /* Hide scrollbar for Chrome, Safari, and Opera */
+            width: 0;
+        }
+
+        .page {
+            width: 125px;
+            position: relative;
+        }
+
+        .dashboard {
+            /* grid-template-columns: 12fr; */
+            display: flex;
+            flex-direction: column;
+            gap: 20px;
+            overflow-y: auto;
+            height: 100vh;
+            /* padding-bottom: 30px; */
+            padding: 0 10px 30px 10px;
+        }
+
+        .info-container {
+            width: 100%;    
+            margin: 10px 10px 0 10px;
+            min-height: auto;
+            overflow: visible;
+        }
+
+        .latestData {
+            font-size: 1.2rem !important;
+        }
+
+
+
+
+        .rows {
+            padding: 5px 20px;
+        }
+        
+        .rows>.even {
+            font-size: 1rem;
+        }
+        
+        .rows > .odd {
+            font-size: 1rem;
+        }
+    }
+
+    /* Webkit browsers (Chrome, Safari, Edge) scrollbar styling */
+    .data-container::-webkit-scrollbar {
+        width: 6px; /* Thin scrollbar */
+    }
+
+    .data-container::-webkit-scrollbar-track {
+        background: rgba(0, 0, 0, 0.1);
+        border-radius: 10px;
+    }
+
+    .data-container::-webkit-scrollbar-thumb {
+        background: rgba(255, 255, 255, 0.3);
+        border-radius: 10px;
+    }
+
+    .data-container::-webkit-scrollbar-thumb:hover {
+        background: rgba(255, 255, 255, 0.5);
+    }
+
+    /* Hide scrollbar buttons/arrows */
+    .data-container::-webkit-scrollbar-button {
+        display: none;
+    }
+
+    @media screen and (max-width: 768px) {
+        .dashboard::-webkit-scrollbar {
+            width: 6px; /* Thin scrollbar */
+        }
+        
+        .dashboard::-webkit-scrollbar-track {
+            background: rgba(0, 0, 0, 0.1);
+            border-radius: 10px;
+        }
+        
+        .dashboard::-webkit-scrollbar-thumb {
+            background: rgba(255, 255, 255, 0.3);
+            border-radius: 10px;
+        }
+        
+        .dashboard::-webkit-scrollbar-thumb:hover {
+            background: rgba(255, 255, 255, 0.5);
+        }
+        
+        /* Hide scrollbar buttons/arrows */
+        .dashboard::-webkit-scrollbar-button {
+            display: none;
+        }
+
+        /* Firefox scrollbar styling */
+        .dashboard {
+            scrollbar-width: thin;
+            scrollbar-color: rgba(255, 255, 255, 0.3) rgba(0, 0, 0, 0.1);
+        }
+
+        .wrapper {
+            padding-top: 7px !important;
+
+        }
+
+        .latestData {
+            text-shadow: 1px 1px 20px white;
+            background-color: rgba(255, 255, 255, 0.45) !important;
+            /* background-color: red !important; */
+            /* color: white !important; */
+            /* -webkit-text-stroke: 1px red; */
+            /* color: white !important; */
+        }
+    }
+
+    .latestData {
+        color:  #E82340;
+        font-weight: 700;
+        font-size: 1.5rem;
+        padding-bottom: 1.5rem;
+        background-color: rgba(255,255,255,0.3);
+        padding: 10px 0;     
+        width: 100%;
+        max-width: 300px;
+        /* align-self: center; */
+        justify-self: center;
+        border-radius: 10px;
+        margin: 0 0 5px 0;
+
+    }
+
+
+    .wrapper {
+        padding-top: 50px;
+        display: flex;
+        flex-direction: column;
+        justify-content: center;
+        align-items: center;
+    }
+    
+    
+
+
+    .butts {
+        display: flex;
+        flex-direction: column;
+        padding: 10px 0 0 0;
+    }
+    
+    .butts > a > button {
+        width: 90%;
+    }
+    
+    .butts > a:nth-child(1) > button {
+        margin: 0 0 4px 0;
+        background: rgb(2,60,89);
+    }
+    
+    .butts > a:nth-child(2) > button {
+            background: rgb(89,2,2);
+    }

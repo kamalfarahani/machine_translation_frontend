@@ -1,0 +1,19 @@
+@media screen and (max-width: 768px) {
+    .login-container{
+        grid-template-columns: 12fr;
+        width: 90vw;
+        min-height: 40vh;
+        max-height: 60vh;
+        height: 100%;
+    }
+    .not-yet {
+        border-bottom: 1px dashed gray;
+/*         padding-bottom: 20px; */
+        padding: 0 10px 10px 10px;
+    }
+    
+    .not-yet > button {
+        margin-top: -10px;
+    
+    }
+}

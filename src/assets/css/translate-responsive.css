@@ -324,6 +324,7 @@
 
     .side-mobile.collapsed {
         z-index: 0;
+        pointer-events: none;
     } 
 
     .side-mobile {
@@ -332,7 +333,7 @@
     .side-mobile.animate {
         z-index: 200;
     }
-    .translate-container {
+    .translate-container, .chat-section {
         z-index: 1;
     }
 }

@@ -898,7 +898,7 @@ const Translate = () => {
 
   return (
     <div className="translate-page">
-      <div className="connection-status" title={`WebSocket: ${wsStatus}`}>
+      <div className={`connection-status ${import.meta.env.VITE_MOBILE_MENU_SIDE_LEFT === 'true' ? 'side_left':'side_right'}`} title={`WebSocket: ${wsStatus}`}>
         <div className={`status-dot ${wsStatus}`}></div>
       </div>
       <div className="translate-container">
@@ -1045,15 +1045,19 @@ const Translate = () => {
         <div className="side-menu-mobile">
             <Link className="prof-parent" to="/dashboard">
             
-            <button className="profile-button" ><img src="https://img.icons8.com/ios-filled/50/000000/user-male-circle.png" alt="" /></button>
+            <button className={`profile-button ${import.meta.env.VITE_MOBILE_MENU_SIDE_LEFT === 'true' ? 'side_left':'side_right'}
+            ${hasMounted && isMenuCollapsed ? 'menu_closed':''}`} ><img src="https://img.icons8.com/ios-filled/50/000000/user-male-circle.png" alt="" /></button>
             </Link>
             <i className="title">{ selectedChat?.name }</i>
-            <button className={`mobile-menu-trigger ${isMenuCollapsed ? 'black':'white'}`} onClick={()=>{setIsMenuCollapsed(!isMenuCollapsed)}}>
+            <button className={`mobile-menu-trigger ${isMenuCollapsed ? 'black':'white'} ${import.meta.env.VITE_MOBILE_MENU_SIDE_LEFT === 'true' ? 'side_left':'side_right'}`} onClick={()=>{setIsMenuCollapsed(!isMenuCollapsed)}}>
               
               <FontAwesomeIcon icon={isMenuCollapsed ? faBars : faArrowRight} />
               
             </button>
-            <div className={`side-mobile ${hasMounted && isMenuCollapsed ? 'collapsed':''} ${hasMounted && wasMenuOpen && isMenuCollapsed ? 'animate' : ''}`} ref={sideMenuRef}>
+            <div className={`side-mobile 
+             ${import.meta.env.VITE_MOBILE_MENU_SIDE_LEFT === 'true' ? 'side_left':'side_right'}
+             ${hasMounted && isMenuCollapsed ? 'collapsed':''}
+             ${hasMounted && wasMenuOpen && isMenuCollapsed ? 'animate' : ''}`} ref={sideMenuRef}>
               <button className="side-new" onClick={()=>{makeNewPage(); setIsMenuCollapsed(true);}}> ایجاد صفحه جدید +</button>
               {recentChats.map((chat) => (
                 <RecentChatItem

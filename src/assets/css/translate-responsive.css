@@ -77,7 +77,6 @@
         padding: 50px 10px 10px 10px;
         height: calc(100vh);
         
-        z-index: 200 !important;
         transform: translateX(-100%);
         opacity: 0;
         overflow-y: auto;
@@ -321,6 +320,20 @@
     }
     .prof-parent>.profile-button.menu_closed {
         z-index: 201;
+    }
+
+    .side-mobile.collapsed {
+        z-index: 0;
+    } 
+
+    .side-mobile {
+        z-index: 200;
+    }
+    .side-mobile.animate {
+        z-index: 200;
+    }
+    .translate-container {
+        z-index: 1;
     }
 }
 

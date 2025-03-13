@@ -336,5 +336,8 @@
     .translate-container, .chat-section {
         z-index: 1;
     }
+    .chat-input {
+        z-index: 101;
+    }
 }
 

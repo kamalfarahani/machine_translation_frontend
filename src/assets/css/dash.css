@@ -357,7 +357,10 @@
         margin: 0 0 4px 0;
         background: rgb(2,60,89);
     }
-    
     .butts > a:nth-child(2) > button {
+        margin: 0 0 4px 0;
+        background: rgb(8, 116, 14);
+    }
+    .butts > a:nth-child(3) > button {
             background: rgb(89,2,2);
     }

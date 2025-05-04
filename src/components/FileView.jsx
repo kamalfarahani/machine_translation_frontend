@@ -1,0 +1,245 @@
+import { useParams } from "react-router-dom";
+import { useEffect, useState  } from "react";
+import fetchWithAuth from "./fetchjwt";
+import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
+import {faChevronLeft, faClock, faQuestion } from "@fortawesome/free-solid-svg-icons"
+import { Link } from "react-router-dom"
+import moment from 'moment-jalaali'
+import Swal from "sweetalert2";
+
+import Markdown from 'react-markdown'
+
+const FileView = (props) => {
+    moment.loadPersian({dialect: 'persian-modern', usePersianDigits: true});
+    const fileId = useParams().fileId || -1;
+    const [fileProp, setFileProp] = useState([]);
+    const [theDate, setTheDate] = useState("");
+
+    useEffect(()=> {
+        setTheDate(moment(fileProp?.uploaded_at || 0)
+        .locale('fa')
+        .format('jD jMMMM - [ساعت] HH:mm'));
+    
+    }, [fileProp]);
+    const getFileData = async (fid) => {
+        try {
+            console.log(fileId);
+            const response = await fetchWithAuth(`${import.meta.env.VITE_API_URL}/translate/files/${fileId}/`, {      });
+            if (response.status === 401) {
+                window.location.href = '/login';
+                return;
+        }
+        
+        
+            setFileProp(await response.json()); 
+        } catch (error) {
+            console.error('Error fetching files:', error);
+        }
+            
+    }
+
+    useEffect(() => {
+        getFileData();
+    }, []);
+    
+    const fileDownload = async () => {
+        // console.log("doin");
+        
+        if (fileId != -1) {
+            try{
+
+                const req = await fetchWithAuth(`${import.meta.env.VITE_API_URL}/translate/files/${fileId}/download`);
+            
+            if (req.status == 200) {
+
+                const data = await req.json()
+                console.log(data);
+                if(data["output_text"]) {
+
+                    const blob = new Blob([JSON.stringify(data["output_text"], null, 2)], { type: 'text/plain' });
+                    const url = URL.createObjectURL(blob);
+                    const a = document.createElement('a');
+                    a.href = url;
+                    a.download = `Translated_${fileProp.file_name.split(".")[0]}.txt`;
+                    a.click();
+                    URL.revokeObjectURL(url);
+                    Swal.fire({
+                        toast: true,
+                        position: 'top-end',
+                        icon: 'success',
+                        title: 'دانلود پرونده آغاز گردید.',
+                        timer: 3000,
+                        timerProgressBar: true,
+                        showConfirmButton: false,
+                        customClass: {
+                            title: 'swal-persian',
+                            popup: 'swal-persian'
+                        }
+                    });
+                    
+                    
+                } else {
+                    console.log(data["detail"]);
+                    Swal.fire({
+                        toast: true,
+                        position: 'top-end',
+                        icon: 'error',
+                        title: 'خطا در بارگیری',
+                        text: `پاسخ سرور: ${data["detail"]}`,
+                        timer: 3000,
+                        timerProgressBar: true,
+                        showConfirmButton: false,
+                        customClass: {
+                        title: 'swal-persian',
+                        content: 'swal-persian',
+                        popup: 'swal-persian'
+                        }
+                    });
+                    
+                }
+                
+            }else {
+                Swal.fire({
+                    toast: true,
+                    position: 'top-end',
+                    icon: 'error',
+                    title: 'خطا در دانلود فایل',
+                    text: `پاسخ سرور: response code ${req.status}`,
+                    timer: 3000,
+                    timerProgressBar: true,
+                    showConfirmButton: false,
+                    customClass: {
+                    title: 'swal-persian',
+                    content: 'swal-persian',
+                    popup: 'swal-persian'
+                    }
+                });
+
+            }
+        } catch (error) {
+            console.log(error.message || String(error));
+            Swal.fire({
+                toast: true,
+                position: 'top-end',
+                icon: 'error',
+                title: 'خطا در ارتباط',
+                text: `پاسخ سرور: ${error.message}` || `پاسخ سرور: ${String(error)}` || "خطای غیر منتظره ای رخ داد.",
+                timer: 3000,
+                timerProgressBar: true,
+                showConfirmButton: false,
+                customClass: {
+                title: 'swal-persian',
+                content: 'swal-persian',
+                popup: 'swal-persian'
+                }
+            });
+            
+        }
+
+        } else {
+            Swal.fire({
+            toast: true,
+            position: 'top-end',
+            icon: 'error',
+            title: 'خطا در دانلود فایل',
+            text: 'خطای ناشناخته',
+            timer: 3000,
+            timerProgressBar: true,
+            showConfirmButton: false,
+            customClass: {
+                title: 'swal-persian',
+                content: 'swal-persian',
+                popup: 'swal-persian'
+            }
+            });
+        }
+    }
+
+    const faState = (st) => {
+
+        if (st == "COMPLETED") {
+            return (
+                <div className="fstate success">
+                    انجام شده
+                </div>
+            )
+            
+        } else if (st == "PENDING" || st == "PROCESSING") {
+            return (
+                <div className="fstate pending">
+                    در حال پردازش
+                </div>
+            )
+        } else if (st == "FAILED") {
+            return (
+                <div className="fstate failed">
+                    خطا
+                </div>
+            )
+        }
+    }
+
+    return (
+        <div className="whole-container">
+            
+        <div className="nav-bar">
+            <div className="east">
+                <span  className='titleFiles'>
+                    فایل ها
+                </span>
+
+                <span className='currentFileName'>
+                    {fileProp?.file_name? `پرونده  ${fileProp.file_name}`:"در حال بارگذاری"}
+                </span>
+
+            </div>
+            
+            <div className="mini-nav">
+                {/* <a href="#"></a> */}
+                <Link to="/files">
+                    <button className='backBtn'>
+                        بازگشت
+                        <FontAwesomeIcon icon={faChevronLeft} />
+                    </button>
+                </Link>
+            </div>
+
+        </div>
+            {fileProp?.file_name &&
+            <div className="mini-nav2">
+                <div className="partial-1">
+                    <FontAwesomeIcon icon={faQuestion} className="question" /> 
+                    وضعیت پرونده:    {faState(fileProp.status)}
+
+                </div>
+                <div className="partial-2">
+                    <button onClick={fileDownload} disabled={fileProp.status !== "COMPLETED"}>
+                        دانلود ترجمه
+                    </button>
+                </div>
+                <div className="partial-3">
+                    <FontAwesomeIcon icon={faClock} className="clock" /> 
+                    {theDate}
+                </div>
+            </div>
+            }
+
+            {fileProp.status == "COMPLETED" && <>
+            <p className="translated">
+                ترجمه ی متن شما:
+            </p> 
+            <div className="md-text">
+                 <Markdown>
+                    {fileProp?.output_text}
+                </Markdown>
+            </div>
+            </>
+            }                
+        </div>
+
+        
+    )
+
+}
+
+export default FileView; 

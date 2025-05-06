@@ -1,11 +1,30 @@
 import moment from 'moment-jalaali';
 import { Link } from 'react-router-dom';
 
+const failSafeName = (name) => {
+    let finalName = name;
+
+    if (name.length > 15) {
+        const firstFive = name.slice(0, 5); // First 5 characters
+        const lastFive = name.slice(-6); // Last 5 characters
+        finalName = firstFive + "..." + lastFive;
+    }
+
+    return finalName;
+
+    // let finalName = name;
+    // if (name.length > 15) {
+    //     finalName = name.slice(0, 7) + "..." + name.split(".")[0].slice(-2) + "."  + name.split(".").pop(); ;
+    // }
+    // return finalName;
+};
+
 const FileItem = (props) => {
     moment.loadPersian({dialect: 'persian-modern', usePersianDigits: true});
-    const date = moment(props.file.date)
+    const date = moment(props.file.uploaded_at)
     .locale('fa')
     .format('jD jMMMM - HH:mm');
+    // console.log("date: "+ String( props.file.stringif);
 
     const faState = (st) => {
 
@@ -39,8 +58,8 @@ const FileItem = (props) => {
 
         <div className="fileItem">
             <div className="downBar">
-                <div className="fileName">
-                    {props.file.file_name}
+                <div className="fileName" title={props.file.file_name}>
+                    {failSafeName( props.file.file_name)}
                 </div>
                 <div className="fileDate">
                     {date}

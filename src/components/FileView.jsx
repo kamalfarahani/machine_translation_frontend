@@ -2,7 +2,7 @@ import { useParams } from "react-router-dom";
 import { useEffect, useState  } from "react";
 import fetchWithAuth from "./fetchjwt";
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
-import {faChevronLeft, faClock, faQuestion } from "@fortawesome/free-solid-svg-icons"
+import {faChevronLeft, faClock, faQuestion, faTrash } from "@fortawesome/free-solid-svg-icons"
 import { Link } from "react-router-dom"
 import moment from 'moment-jalaali'
 import Swal from "sweetalert2";
@@ -215,6 +215,9 @@ const FileView = (props) => {
                 <div className="partial-2">
                     <button onClick={fileDownload} disabled={fileProp.status !== "COMPLETED"}>
                         دانلود ترجمه
+                    </button>
+                    <button className="deleteFile">
+                        <FontAwesomeIcon icon={faTrash} />
                     </button>
                 </div>
                 <div className="partial-3">

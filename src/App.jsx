@@ -6,6 +6,7 @@ import ProtectedRoute from './components/ProtectedRoute'
 import FilesPanel from './components/FilesPanel'
 import FileView from './components/FileView'
 import './App.css'
+import FileAdd from './components/FileAdd'
 
 function App() {
   const accessToken = sessionStorage.getItem('access_token') || localStorage.getItem('access_token');
@@ -42,6 +43,13 @@ function App() {
             <FileView />
           </ProtectedRoute>
         } />
+
+        <Route path="/files/add" element={
+          <ProtectedRoute>
+            <FileAdd />
+          </ProtectedRoute>
+        } /> 
+        
 
       </Routes>
     </Router>

@@ -65,6 +65,7 @@
 	margin-right: 0.3rem;
 	background-color: rgba(0, 0, 0, 0.877);
 	/* height: 40px; */
+	color: white;
 	font-family: alibaba;
 	font-size: 0.9rem;
 	padding: 0.5em 1em;
@@ -98,6 +99,7 @@
 	grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
 	gap: 1rem 0.2rem;
 	padding-top: 1rem;
+	overflow-y: scroll;
 }
 
 /* files item */
@@ -299,4 +301,107 @@
 
 .deleteFile > svg {
 	color: rgb(255, 255, 255);
+}
+
+
+@media screen and (max-width: 768px) {
+	.whole-container {
+		width: 95%;
+		/* min-height: 100vh; */
+		/* height: 100%; */
+		/* height: 90vh; */
+		margin-bottom: 35px;
+	}
+	.nav-bar {
+		/* height: 50px; */
+	}
+
+	.titleFiles {
+		font-size: 1rem;
+		padding-left: 0.8rem;
+	}
+	.newFile {
+		font-size: 0.8rem;
+	}
+
+	.files {
+		display: ruby;
+		/* gap: 10px !important; */
+
+	}
+
+
+	.reloadBtn > svg, .homeBtn > svg {
+		height: 25px;
+	}
+	.fileItem {
+		height: 200px;
+		width: 150px;
+		background-position: -15px 0px;
+		margin: 0 7px 7px 7px;
+	}
+
+	.filters > div > svg {
+		display: none !important;
+	}
+	.fileItem > .downBar > .statusBar {
+		flex-direction: column !important;
+	}
+	.statusBar > .state {
+		width: 100px;
+		margin: 2px auto 2px auto;
+		
+	}
+	.butts > a > button {
+		color: white;
+	}
+
+	.fileAddForm {
+		padding: 1rem !important;
+	}
+
+	.addNewContainer > img {
+		max-width: 300px;
+	}
+
+	/* file view */
+	.nav-bar {
+		padding: 0 0.7rem;
+	}
+
+
+
+	.currentFileName {
+		font-size: 1rem;
+		padding-right: 2px;
+	}
+
+	.backBtn {
+		font-size: 1rem;
+	}
+
+	.mini-nav2 {
+		/* flex-direction: column; */
+		display: grid;
+		grid-template-columns: 6fr 6fr;
+	}
+
+	.mini-nav2>.partial-1 {
+		font-size: 0.8rem;
+		order: 1;
+		display: inline-flex;
+		/* text-align: left; */
+	}
+
+	.mini-nav2>.partial-3 {
+		font-size: 0.8rem;
+		order: 2;
+		display: inline-flex;
+	}
+
+	.mini-nav2>.partial-2 {
+		order: 3;
+		padding-top: 10px;
+		grid-column: 1 / -1; /* Span all columns from first to last */
+	}
 }

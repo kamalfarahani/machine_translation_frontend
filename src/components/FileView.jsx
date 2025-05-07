@@ -5,7 +5,7 @@ import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
 import {faChevronLeft, faClock, faQuestion, faRotate, faTrash } from "@fortawesome/free-solid-svg-icons"
 import moment from 'moment-jalaali'
 import Swal from "sweetalert2";
-
+// import {failSafeName} from "./FileAdd";
 import Markdown from 'react-markdown'
 
 const FileView = (props) => {
@@ -15,6 +15,17 @@ const FileView = (props) => {
     const [fileProp, setFileProp] = useState([]);
     const [theDate, setTheDate] = useState("");
 
+    const failSafeName = (name) => {
+		let finalName = name;
+
+		if (name.length > 15) {
+			const firstFive = name.slice(0, 5); // First 5 characters
+			const lastFive = name.slice(-6); // Last 5 characters
+			finalName = firstFive + "..." + lastFive;
+		}
+
+		return finalName;
+    }
     const retranslateHandler = async () => {
         Swal.fire({
             title: 'آیا مطمئن هستید؟',
@@ -335,7 +346,7 @@ const FileView = (props) => {
                 </span>
 
                 <span className='currentFileName'>
-                    {fileProp?.file_name? `پرونده  ${fileProp.file_name}`:"در حال بارگذاری"}
+                    {fileProp?.file_name? `پرونده  ${failSafeName( fileProp.file_name)}`:"در حال بارگذاری"}
                 </span>
 
             </div>

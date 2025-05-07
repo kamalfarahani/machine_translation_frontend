@@ -33,6 +33,15 @@ const FileAdd = (props) => {
 		fetchLanguages();
 	}, []);
 
+	const validate = () => {
+		// Return true only if all three conditions are met
+		return !(
+			sourceLanguage === null || sourceLanguage === 0 || 
+			targetLanguage === null || targetLanguage === 0 || 
+			file === null
+		);
+	}
+
 	const handleSent = () => {
 		const postTranslate = async (file, sourceLanguage, targetLanguage) => {
 			const formData = new FormData();
@@ -219,7 +228,10 @@ const FileAdd = (props) => {
 							{fileName==null?"انتخاب پرونده 📂":"پرونده "+failSafeName(fileName)}
 						</label>
 					</div>
-					<button onClick={handleSent} className="translateRequest" disabled={sourceLanguage==0||targetLanguage==0||file==null}>
+					<button onClick={handleSent} className="translateRequest" 
+					disabled={sourceLanguage === null || sourceLanguage === "0" || 
+						targetLanguage === null || targetLanguage === "0" || 
+						file === null}>
 						درخواست ترجمه
 					</button>
 				</div>

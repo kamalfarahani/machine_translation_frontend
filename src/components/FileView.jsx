@@ -1,9 +1,8 @@
-import { useParams } from "react-router-dom";
+import { useParams, useNavigate, Link } from "react-router-dom";
 import { useEffect, useState  } from "react";
-import fetchWithAuth from "./fetchjwt";
+import { fetchWithAuth } from "./fetchjwt";
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
-import {faChevronLeft, faClock, faQuestion, faTrash } from "@fortawesome/free-solid-svg-icons"
-import { Link } from "react-router-dom"
+import {faChevronLeft, faClock, faQuestion, faRotate, faTrash } from "@fortawesome/free-solid-svg-icons"
 import moment from 'moment-jalaali'
 import Swal from "sweetalert2";
 
@@ -12,8 +11,155 @@ import Markdown from 'react-markdown'
 const FileView = (props) => {
     moment.loadPersian({dialect: 'persian-modern', usePersianDigits: true});
     const fileId = useParams().fileId || -1;
+    const navigate = useNavigate();
     const [fileProp, setFileProp] = useState([]);
     const [theDate, setTheDate] = useState("");
+
+    const retranslateHandler = async () => {
+        Swal.fire({
+            title: 'آیا مطمئن هستید؟',
+            text: "این فایل مجدداً ترجمه خواهد شد!",
+            icon: 'warning',
+            showCancelButton: true,
+            confirmButtonColor: '#3085d6',
+            cancelButtonColor: '#d33',
+            confirmButtonText: ' ترجمه مجدد',
+            cancelButtonText: 'انصراف',
+            customClass: {
+                title: 'swal-persian',
+                content: 'swal-persian',
+                popup: 'swal-persian'
+            }
+        }).then(async (result) => {
+            if (result.isConfirmed) {
+                try {
+                    const response = await fetchWithAuth(`${import.meta.env.VITE_API_URL}/translate/files/${fileId}/retranslate/`, {
+                        method: 'GET'
+                    });
+
+                    if (response.status === 200) {
+                        Swal.fire({
+                            title: 'درخواست ارسال شد!',
+                            text: 'فایل برای ترجمه مجدد ارسال شد.',
+                            icon: 'success',
+                            customClass: {
+                                title: 'swal-persian',
+                                content: 'swal-persian',
+                                popup: 'swal-persian'
+                            }
+                        }).then(() => {
+                            // Refresh the page to show updated status
+                             getFileData();
+                            // window.location.reload();
+                        });
+                    } else if (response.status === 404) {
+                        Swal.fire({
+                            title: 'خطا!',
+                            text: 'فایل مورد نظر یافت نشد.',
+                            icon: 'error',
+                            customClass: {
+                                title: 'swal-persian',
+                                content: 'swal-persian',
+                                popup: 'swal-persian'
+                            }
+                        });
+                    } else {
+                        Swal.fire({
+                            title: 'خطا!',
+                            text: `خطا در ترجمه مجدد فایل. کد خطا: ${response.status}`,
+                            icon: 'error',
+                            customClass: {
+                                title: 'swal-persian',
+                                content: 'swal-persian',
+                                popup: 'swal-persian'
+                            }
+                        });
+                    }
+                } catch (error) {
+                    console.error('Error retranslating file:', error);
+                    Swal.fire({
+                        title: 'خطا!',
+                        text: `خطا در ترجمه مجدد فایل: ${error.message || 'خطای ناشناخته'}`,
+                        icon: 'error',
+                        customClass: {
+                            title: 'swal-persian',
+                            content: 'swal-persian',
+                            popup: 'swal-persian'
+                        }
+                    });
+                }
+            } 
+            // if (result.value) {
+            //     await getFileData();
+            //     console.log("denid");
+            // }
+        });
+    };
+
+    const deleteFileHandler = () => {
+        Swal.fire({
+            title: 'آیا مطمئن هستید؟',
+            text: "این فایل حذف خواهد شد!",
+            icon: 'warning',
+            showCancelButton: true,
+            confirmButtonColor: '#3085d6',
+            cancelButtonColor: '#d33',
+            confirmButtonText: 'بله، حذف کن!',
+            cancelButtonText: 'انصراف',
+            customClass: {
+                title: 'swal-persian',
+                content: 'swal-persian',
+                popup: 'swal-persian'
+            }
+        }).then(async (result) => {
+            if (result.isConfirmed) {
+                try {
+                    const response = await fetchWithAuth(`${import.meta.env.VITE_API_URL}/translate/files/${fileId}/`, {
+                        method: 'DELETE'
+                    });
+
+                    if (response.status === 204) {
+                        Swal.fire({
+                            title: 'حذف شد!',
+                            text: 'فایل با موفقیت حذف شد.',
+                            icon: 'success',
+                            customClass: {
+                                title: 'swal-persian',
+                                content: 'swal-persian',
+                                popup: 'swal-persian'
+                            }
+                        }).then(() => {
+                            // Redirect to files page after successful deletion
+                            navigate('/files');
+                        });
+                    } else {
+                        Swal.fire({
+                            title: 'خطا!',
+                            text: `خطا در حذف فایل. کد خطا: ${response.status}`,
+                            icon: 'error',
+                            customClass: {
+                                title: 'swal-persian',
+                                content: 'swal-persian',
+                                popup: 'swal-persian'
+                            }
+                        });
+                    }
+                } catch (error) {
+                    console.error('Error deleting file:', error);
+                    Swal.fire({
+                        title: 'خطا!',
+                        text: `خطا در حذف فایل: ${error.message || 'خطای ناشناخته'}`,
+                        icon: 'error',
+                        customClass: {
+                            title: 'swal-persian',
+                            content: 'swal-persian',
+                            popup: 'swal-persian'
+                        }
+                    });
+                }
+            }
+        });
+    };
 
     useEffect(()=> {
         setTheDate(moment(fileProp?.uploaded_at || 0)
@@ -213,10 +359,13 @@ const FileView = (props) => {
 
                 </div>
                 <div className="partial-2">
+                    <button className="retranslateButt" onClick={retranslateHandler}  disabled={fileProp.status !== "COMPLETED"}>
+                        <FontAwesomeIcon icon={faRotate} />
+                    </button>
                     <button onClick={fileDownload} disabled={fileProp.status !== "COMPLETED"}>
                         دانلود ترجمه
                     </button>
-                    <button className="deleteFile">
+                    <button className="deleteFile" onClick={deleteFileHandler}>
                         <FontAwesomeIcon icon={faTrash} />
                     </button>
                 </div>

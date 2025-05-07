@@ -181,15 +181,36 @@ const FileAdd = (props) => {
 							type="file"
 							id="file"
 							hidden
+							accept=".docx,.odt,.pdf,.txt,.md,.rtf"
 							onChange={(e) => {
 								const selectedFile = e.target.files[0];
 								if (selectedFile) {
-									setFile(selectedFile); // Save the file
-									setFileName(
+									// Check if the file format is supported
+									const allowedFormats = [".docx", ".odt", ".pdf", ".txt", ".md", ".rtf"];
+									const fileExtension = "."+selectedFile.name.split(".").pop().toLowerCase();
+									
+									if (allowedFormats.includes(fileExtension)) {
+										setFile(selectedFile); // Save the file
+										setFileName(selectedFile.name);
+									} else {
+										// Reset the file input
+										e.target.value = null;
+										setFile(null);
+										setFileName(null);
 										
-											selectedFile.name
-										
-									);
+										// Show error dialog
+										Swal.fire({
+											title: 'فرمت نامعتبر!',
+											html: `فرمت فایل ${fileExtension} پشتیبانی نمی‌شود.<br> لطفاً از فرمت‌های docx، odt، pdf، txt، md یا rtf استفاده کنید.`,
+											icon: 'error',
+											confirmButtonText: 'متوجه شدم',
+											customClass: {
+												title: 'swal-persian',
+												content: 'swal-persian',
+												popup: 'swal-persian'
+											}
+										});
+									}
 								}
 							}}
 						/>

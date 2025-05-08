@@ -194,7 +194,11 @@ const formatDate = (dateString) => {
             بخش ترجمه
           </button>
         </Link>
-
+        <Link to="/files">
+          <button>
+            فایل ها
+          </button>
+        </Link>
         <Link to="/" onClick={handleLogout}>
           <button>
             خروج از حساب

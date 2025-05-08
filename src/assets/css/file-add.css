@@ -1,0 +1,101 @@
+.fileAddForm {
+	background: rgba(255, 241, 241, 0.8);
+
+	border: 1px solid rgba(249, 249, 249, 0.7);
+	padding: 2rem;
+	display: grid;
+	/*     flex-direction: column; */
+	align-content: center;
+	justify-content: center;
+	gap: 20px;
+	direction: rtl;
+	border-radius: 10px;
+	position: relative;
+
+	max-width: 800px;
+	margin-left: auto;
+	margin-right: auto;
+	width: 90%;
+	max-width: 800px;
+}
+
+.fileAddForm > .partial-1 {
+	display: grid;
+	justify-content: center;
+	align-content: center;
+	gap: 20px;
+}
+
+.fileAddForm > .partial-1 > .selector {
+	color: black;
+	direction: rtl;
+	display: flex;
+	flex-direction: row;
+	font-family: alibaba;
+	justify-content: space-between;
+	flex-wrap: wrap;
+	width: 270px;
+	min-width: 270px;
+	/*     justify-content: space-around; */
+	/*     width: 300px; */
+}
+
+.fileAddForm > .partial-1 > .selector > label {
+	padding-top: 4px;
+}
+
+.fileAddForm > .partial-1 > .selector > select {
+	background: white;
+	color: black;
+	font-family: alibaba;
+	width: 180px;
+	font-size: 1rem;
+	padding: 0.2rem;
+	cursor: pointer;
+	border-radius: 5px;
+	border: 1px solid rgba(101, 7, 7, 0.65);
+	/*     height: 70px; */
+}
+
+.custom-file {
+	display: inline-block;
+	padding: 0.5rem 1rem;
+	background: rgba(255, 255, 255, 0.9);
+	box-shadow: 1px 1px 3px rgba(0, 0, 0, 0.14);
+	color: black;
+	border-radius: 6px;
+	cursor: pointer;
+	font-weight: bold;
+	transition: 0.2s;
+	font-family: alibaba;
+	width: 238px;
+	height: 30px;
+	display: inline-flex;
+	place-content: center;
+}
+
+.custom-file:hover {
+	background: #ffe1e1;
+}
+
+.translateRequest {
+	width: 300px;
+	align-self: center;
+    font-family: alibaba;
+}
+
+img {
+	background-blend-mode: multiply;
+	max-width: 400px;
+	display: block;
+	margin: 0 auto;
+}
+
+.retranslateButt {
+    /* border: 1px solid rgb(0,0,0); */
+    border: none;
+    outline: none;
+    background: teal;
+    margin-left: 10px;
+}
+

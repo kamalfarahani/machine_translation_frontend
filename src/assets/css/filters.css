@@ -1,0 +1,94 @@
+/* Filter styles */
+.filters {
+    display: flex;
+    justify-content: flex-start;
+    gap: 20px;
+    padding: 15px 20px;
+    background-color: #f8f9fa;
+    border-radius: 8px;
+    margin-bottom: 20px;
+    box-shadow: 0 2px 4px rgba(0, 0, 0, 0.05);
+    direction: rtl;
+}
+
+.filter, .condition {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+}
+
+.filters label {
+    font-weight: 600;
+    color: #555;
+    font-size: 14px;
+}
+
+.filters select {
+    padding: 10px 12px 10px 34px;
+    border: 1px solid #ddd;
+    border-radius: 6px;
+    background-color: white;
+    font-family: inherit;
+    font-size: 12px;
+    cursor: pointer;
+    outline: none;
+    transition: border-color 0.2s;
+    direction: rtl;
+    appearance: none;
+    background-image: url("data:image/svg+xml;charset=utf-8,%3Csvg xmlns='http://www.w3.org/2000/svg' width='24' height='24' viewBox='0 0 24 24'%3E%3Cpath fill='%23555' d='M7 10l5 5 5-5z'/%3E%3C/svg%3E");
+    background-repeat: no-repeat;
+    background-position: left 8px center;
+}
+
+.filters select:focus {
+    border-color: #4a90e2;
+    box-shadow: 0 0 0 2px rgba(74, 144, 226, 0.2);
+}
+
+.filters select option {
+    padding: 8px;
+    direction: rtl;
+}
+
+/* Active filter indication */
+.active-filter {
+    background-color: #f0f7ff;
+    border-color: #4a90e2;
+}
+
+/* Responsive styles */
+@media (max-width: 768px) {
+    .filters {
+        /* flex-direction: column; */
+        align-items: flex-start;
+        gap: 15px;
+    }
+
+    #spacer {
+        display: none;
+    }
+}
+
+.filters {
+    margin-top: 10px;
+    font-family: alibaba;
+    color: black;
+}
+
+#filter_type, #filter_cond {
+    color: black;
+
+}
+
+#spacer {
+    border-left: 1px solid rgb(189, 189, 189);
+    /* padding-left: 1rem; */
+    /* padding: 0.2rem 2rem; */
+    /* font-weight: 700; */
+    margin-right: 4px;
+}
+    /* padding-left: 10px; */
+
+#ficon, #sorticon {
+    color: rgb(43, 40, 40);
+}

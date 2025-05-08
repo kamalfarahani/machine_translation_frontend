@@ -64,3 +64,13 @@
 .vazir {
     font-family: "VazirMatn UI", sans-serif;
 }
+
+@font-face {
+    font-family: alibaba;
+    src: url(../fonts/Alibaba-Regular.woff2);
+}
+
+@font-face {
+    font-family: alibabold;
+    src: url(../fonts/Alibaba-Bold.woff2);
+}

@@ -217,7 +217,8 @@ const FileView = (props) => {
                     const url = URL.createObjectURL(blob);
                     const a = document.createElement('a');
                     a.href = url;
-                    a.download = `Translated_${fileProp.file_name.split(".")[0]}.txt`;
+                    const ext = import.meta.env.VITE_FILE_FORMAT;
+                    a.download = `Translated_${fileProp.file_name.split(".")[0]}.${ext}`;
                     a.click();
                     URL.revokeObjectURL(url);
                     Swal.fire({

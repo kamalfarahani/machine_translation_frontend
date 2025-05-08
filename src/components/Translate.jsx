@@ -962,7 +962,7 @@ const Translate = () => {
                 border: "1px solid #ddd",
                 borderRadius: "8px",
                 fontSize: "1rem",
-                fontFamily: "inherit",
+                // fontFamily: "inherit",
                 background: "white"
               }}
             />

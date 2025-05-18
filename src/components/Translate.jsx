@@ -11,6 +11,9 @@ import { useNavigate, useParams, Link } from 'react-router-dom';
 import { usePreloadImages } from './AnimationHandler';
 import {fetchWithAuth} from './fetchjwt.js';
 import "../assets/css/translate-responsive.css";
+import moment from 'moment-jalaali'
+    moment.loadPersian({dialect: 'persian-modern', usePersianDigits: true});
+
 // WebSocket connection states
 const WS_STATES = {
   CONNECTING: 'connecting',
@@ -364,12 +367,16 @@ const Translate = () => {
         .map(chat => {
           const fromLanguage = languages.find(lang => lang.id === chat.from_language)?.name || 'Unknown';
           const toLanguage = languages.find(lang => lang.id === chat.to_language)?.name || 'Unknown';
-          
+          // console.log("time "+chat.created_at+moment(chat.created_at || 0).locale('fa')
+          // .format('jD jMMMM - [ساعت] HH:mm'))
+
           return {
             id: chat.id,
             chat_id: chat.id,
             name: chat.title,
-            timestamp: formatDate(chat.created_at),
+            timestamp: moment(chat.created_at || 0).locale('fa')
+            .format('jD jMMMM jYYYY - HH:mm'),
+            // timestamp: formatDate(chat.created_at),
             lastMessage: `${fromLanguage} to ${toLanguage}`,
             fromLanguage: chat.from_language,
             toLanguage: chat.to_language

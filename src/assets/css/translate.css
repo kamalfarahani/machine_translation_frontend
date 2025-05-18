@@ -481,6 +481,7 @@ body {
   padding: 4px 0 0 0;
   color: black;
   font-size: 0.8rem;
+  direction: rtl;
 }
 
 .buttBar {

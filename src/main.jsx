@@ -6,7 +6,7 @@ import App from './App.jsx'
 createRoot(document.getElementById('root')).render(
   
   <StrictMode>
-    {/* <div className="coverbg"><i></i></div> */}
+    <div className="coverbg"><i></i></div>
     <App />
   </StrictMode>
 )

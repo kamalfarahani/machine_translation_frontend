@@ -10,6 +10,7 @@ import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
 import { faEye, faEyeSlash } from '@fortawesome/free-solid-svg-icons';
 import "../assets/css/login-responsive.css";
 
+import {BeatLoader} from "react-spinners";
 
 function Login() {
   const [email, setEmail] = useState('');
@@ -17,6 +18,7 @@ function Login() {
   const [showPassword, setShowPassword] = useState(false);
   const navigate = useNavigate();
   const rememberMe = useRef();
+    const [loginStateDisabled, setLoginStateDisabled] = useState(false);
 
   useEffect(() => {
     const checkAuthStatus = async () => {
@@ -37,6 +39,7 @@ function Login() {
   }, [navigate]);
 
   const handleSubmit = async (e) => {
+    setLoginStateDisabled(true);
     e.preventDefault();
     try {
       const response = await fetch(`${import.meta.env.VITE_API_URL}/auth/token/`, {
@@ -56,7 +59,8 @@ function Login() {
         sessionStorage.removeItem("access_token");
         sessionStorage.removeItem("refresh_token");
     
-        
+        setLoginStateDisabled(false );
+
         if (rememberMe.current.checked) {
           localStorage.setItem('access_token', data.access);
           localStorage.setItem('refresh_token', data.refresh);
@@ -80,7 +84,6 @@ function Login() {
             popup: 'swal-persian'
           }
         });
-        
         // Navigate to dashboard after showing the message
         navigate('/dashboard');
       } else {
@@ -100,8 +103,10 @@ function Login() {
             popup: 'swal-persian'
           }
         });
+        setLoginStateDisabled(false);
       }
     } catch (error) {
+      setLoginStateDisabled(false);
       Swal.fire({
         toast: true,
         position: 'top-end',
@@ -185,8 +190,20 @@ function Login() {
         <input name="rememberMe" id="demo_opt_1" type="checkbox" className="css-checkbox" ref={rememberMe} />
         <label className='csshide' for="demo_opt_1">Option 1</label>
       </div>
-        <button className="loginButton">
-          ورود
+        <button className="loginButton" disabled={loginStateDisabled} >
+          {loginStateDisabled ?       (<BeatLoader
+        color={"#ffffff"}
+        loading={loginStateDisabled}
+        // cssOverride={override}
+        size={14}
+        aria-label="Loading Spinner"
+        data-testid="loader"
+        className="loaderbeat"
+      />):
+
+'ورود'
+}
+
         </button>
         </div>
 

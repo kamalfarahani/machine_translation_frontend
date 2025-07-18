@@ -84,11 +84,12 @@
     font-family: alibaba;
 }
 
-img {
+.topvectr {
 	background-blend-mode: multiply;
 	max-width: 400px;
 	display: block;
 	margin: 0 auto;
+	padding-top: 20px;
 }
 
 .retranslateButt {
@@ -99,3 +100,6 @@ img {
     margin-left: 10px;
 }
 
+.whole-container {
+	z-index: 10;
+}

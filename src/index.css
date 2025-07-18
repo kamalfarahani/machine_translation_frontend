@@ -66,3 +66,29 @@ button:focus-visible {
     background-color: #f9f9f9;
   }
 }
+
+
+.coverbg {
+  width: 100vw;
+  height: 100vh;
+  z-index: 1 !important;
+  position: absolute;
+  top: 0;
+  left: 0;
+  backdrop-filter: blur(4px);
+}
+
+body {
+  z-index: 7 !important;
+}
+
+.files {
+  margin-top: -8px !important;
+  /* background: rgba(255,255,255,0.30); */
+  /* border-radius: 10px; */
+  padding-bottom: 20px;
+}
+
+.dashboard, .translate-page, .login-container {
+  z-index: 8;
+}

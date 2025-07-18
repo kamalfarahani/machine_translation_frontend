@@ -185,7 +185,11 @@ const FileView = (props) => {
             if (response.status === 401) {
                 window.location.href = '/login';
                 return;
-        }
+            }
+
+            if(response.status === 404) {
+                navigate("/files");
+            }
         
         
             setFileProp(await response.json()); 

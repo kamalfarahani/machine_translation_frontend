@@ -145,7 +145,7 @@ const FileAdd = (props) => {
 					</div>
 				</div>
 
-				<img src="/trvector2.png" alt="" />
+				<img src="/trvector2.png" alt="" className={"topvectr"} />
 				<div className="fileAddForm">
 					<div className="partial-1">
 						<div className="selector selector-1">

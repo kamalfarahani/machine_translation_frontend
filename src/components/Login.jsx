@@ -1,215 +1,336 @@
-import { useState, useEffect, useRef } from 'react';
+import { useState, useEffect, useRef, useCallback } from 'react';
 import { useNavigate } from 'react-router-dom';
+import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
+import { faEye, faEyeSlash } from '@fortawesome/free-solid-svg-icons';
+import { MDCTextField } from '@material/textfield';
+import { BeatLoader } from "react-spinners";
 import Swal from 'sweetalert2';
+
 import "../assets/css/login.css";
 import "../assets/css/mdc-styles.scss";
 import '../assets/fonts/vazir.css';
 import '../assets/css/sweet-alert-custom.css';
-import {MDCTextField} from '@material/textfield';
-import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
-import { faEye, faEyeSlash } from '@fortawesome/free-solid-svg-icons';
 import "../assets/css/login-responsive.css";
 
-import {BeatLoader} from "react-spinners";
+const STORAGE_KEYS = {
+  ACCESS_TOKEN: 'access_token',
+  REFRESH_TOKEN: 'refresh_token'
+};
 
-function Login() {
+const SWAL_CONFIGS = {
+  success: {
+    toast: true,
+    position: 'top-end',
+    icon: 'success',
+    timer: 3000,
+    timerProgressBar: true,
+    showConfirmButton: false,
+    customClass: {
+      title: 'swal-persian',
+      content: 'swal-persian',
+      popup: 'swal-persian'
+    }
+  },
+  error: {
+    toast: true,
+    position: 'top-end',
+    icon: 'error',
+    timer: 3000,
+    timerProgressBar: true,
+    showConfirmButton: false,
+    customClass: {
+      title: 'swal-persian',
+      content: 'swal-persian',
+      popup: 'swal-persian'
+    }
+  }
+};
+
+const MESSAGES = {
+  LOGIN_SUCCESS: 'ورود موفق',
+  REDIRECT_MESSAGE: 'در حال انتقال به داشبورد...',
+  LOGIN_ERROR: 'خطا در ورود',
+  INVALID_CREDENTIALS: 'نام کاربری یا رمز عبور اشتباه است',
+  CONNECTION_ERROR: 'خطا در ارتباط',
+  CHECK_INTERNET: 'لطفا اتصال اینترنت خود را بررسی کنید',
+  LOGIN_BUTTON: 'ورود',
+  REMEMBER_ME: 'مرا به خاطر بسپار',
+  REGISTER_PROMPT: 'تا کنون ثبت نام نکرده اید ؟',
+  REGISTER_BUTTON: 'ثبت نام کنید',
+  USERNAME_LABEL: 'نام کاربری',
+  PASSWORD_LABEL: 'رمز عبور'
+};
+
+const Login = () => {
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);
+  const [isLoading, setIsLoading] = useState(false);
+  const [isCheckingAuth, setIsCheckingAuth] = useState(true);
   const navigate = useNavigate();
-  const rememberMe = useRef();
-    const [loginStateDisabled, setLoginStateDisabled] = useState(false);
+  const rememberMeRef = useRef();
 
-  useEffect(() => {
-    const checkAuthStatus = async () => {
-      try {
-        const response = await fetch(`${import.meta.env.VITE_API_URL}/translate/languages/`, {
-          headers: {
-            'Authorization': `Bearer ${localStorage.getItem('access_token') || sessionStorage.getItem('access_token')}`
-          }
-        });
-        if (response.status === 200) {
-          navigate('/dashboard');
-        }
-      } catch (error) {
-        // console.error('Error checking auth status:', error);
+  const clearTokens = useCallback(() => {
+    [STORAGE_KEYS.ACCESS_TOKEN, STORAGE_KEYS.REFRESH_TOKEN].forEach(key => {
+      localStorage.removeItem(key);
+      sessionStorage.removeItem(key);
+    });
+  }, []);
+
+  const storeTokens = useCallback((tokens, rememberMe) => {
+    clearTokens();
+    const storage = rememberMe ? localStorage : sessionStorage;
+    storage.setItem(STORAGE_KEYS.ACCESS_TOKEN, tokens.access);
+    storage.setItem(STORAGE_KEYS.REFRESH_TOKEN, tokens.refresh);
+  }, [clearTokens]);
+
+  const showAlert = useCallback((config) => {
+    return Swal.fire(config);
+  }, []);
+
+  const checkAuthStatus = useCallback(async () => {
+    try {
+      const token = localStorage.getItem(STORAGE_KEYS.ACCESS_TOKEN) || 
+                   sessionStorage.getItem(STORAGE_KEYS.ACCESS_TOKEN);
+      
+      if (!token) {
+        setIsCheckingAuth(false);
+        return;
       }
-    };
-    checkAuthStatus();
-  }, [navigate]);
 
-  const handleSubmit = async (e) => {
-    setLoginStateDisabled(true);
+      const response = await fetch(`${import.meta.env.VITE_API_URL}/translate/languages/`, {
+        headers: {
+          'Authorization': `Bearer ${token}`
+        }
+      });
+
+      if (response.status === 200) {
+        navigate('/dashboard');
+      } else {
+        clearTokens();
+        setIsCheckingAuth(false);
+      }
+    } catch (error) {
+      console.error('Error checking auth status:', error);
+      setIsCheckingAuth(false);
+    }
+  }, [navigate, clearTokens]);
+
+  const handleSubmit = useCallback(async (e) => {
     e.preventDefault();
+    
+    if (!email.trim() || !password.trim()) {
+      showAlert({
+        ...SWAL_CONFIGS.error,
+        title: MESSAGES.LOGIN_ERROR,
+        text: 'لطفا تمام فیلدها را پر کنید'
+      });
+      return;
+    }
+
+    setIsLoading(true);
+
     try {
       const response = await fetch(`${import.meta.env.VITE_API_URL}/auth/token/`, {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
         },
-        body: JSON.stringify({ username: email, password }),
+        body: JSON.stringify({ username: email.trim(), password }),
       });
 
       if (response.ok) {
         const data = await response.json();
-        // Set the access token as a cookie
-        // document.cookie = `access_token=${data.access}; path=/`;
-        localStorage.removeItem("access_token");
-        localStorage.removeItem("refresh_token");
-        sessionStorage.removeItem("access_token");
-        sessionStorage.removeItem("refresh_token");
-    
-        setLoginStateDisabled(false );
+        const rememberMe = rememberMeRef.current?.checked || false;
+        
+        storeTokens(data, rememberMe);
 
-        if (rememberMe.current.checked) {
-          localStorage.setItem('access_token', data.access);
-          localStorage.setItem('refresh_token', data.refresh);
-        } else {
-          sessionStorage.setItem('access_token', data.access);
-          sessionStorage.setItem('refresh_token', data.refresh);
-        }
-        // Show success message
-        await Swal.fire({
-          toast: true,
-          position: 'top-end',
-          icon: 'success',
-          title: 'ورود موفق',
-          text: 'در حال انتقال به داشبورد...',
-          timer: 3000,
-          timerProgressBar: true,
-          showConfirmButton: false,
-          customClass: {
-            title: 'swal-persian',
-            content: 'swal-persian',
-            popup: 'swal-persian'
-          }
+        await showAlert({
+          ...SWAL_CONFIGS.success,
+          title: MESSAGES.LOGIN_SUCCESS,
+          text: MESSAGES.REDIRECT_MESSAGE
         });
-        // Navigate to dashboard after showing the message
+
         navigate('/dashboard');
       } else {
-        // Show error message
-        Swal.fire({
-          toast: true,
-          position: 'top-end',
-          icon: 'error',
-          title: 'خطا در ورود',
-          text: 'نام کاربری یا رمز عبور اشتباه است',
-          timer: 3000,
-          timerProgressBar: true,
-          showConfirmButton: false,
-          customClass: {
-            title: 'swal-persian',
-            content: 'swal-persian',
-            popup: 'swal-persian'
-          }
+        const errorData = await response.json().catch(() => ({}));
+        showAlert({
+          ...SWAL_CONFIGS.error,
+          title: MESSAGES.LOGIN_ERROR,
+          text: errorData.detail || MESSAGES.INVALID_CREDENTIALS
         });
-        setLoginStateDisabled(false);
       }
     } catch (error) {
-      setLoginStateDisabled(false);
-      Swal.fire({
-        toast: true,
-        position: 'top-end',
-        icon: 'error',
-        title: 'خطا در ارتباط',
-        text: 'لطفا اتصال اینترنت خود را بررسی کنید',
-        timer: 3000,
-        timerProgressBar: true,
-        showConfirmButton: false,
-        customClass: {
-          title: 'swal-persian',
-          content: 'swal-persian',
-          popup: 'swal-persian'
-        }
+      console.error('Login error:', error);
+      showAlert({
+        ...SWAL_CONFIGS.error,
+        title: MESSAGES.CONNECTION_ERROR,
+        text: MESSAGES.CHECK_INTERNET
       });
+    } finally {
+      setIsLoading(false);
     }
-  };
+  }, [email, password, storeTokens, navigate, showAlert]);
 
-  const togglePasswordVisibility = () => {
-    setShowPassword(!showPassword);
-  };
+  const togglePasswordVisibility = useCallback(() => {
+    setShowPassword(prev => !prev);
+  }, []);
+
+  const handleEmailChange = useCallback((e) => {
+    setEmail(e.target.value);
+  }, []);
+
+  const handlePasswordChange = useCallback((e) => {
+    setPassword(e.target.value);
+  }, []);
+
+  useEffect(() => {
+    checkAuthStatus();
+  }, [checkAuthStatus]);
 
   useEffect(() => {
     const textFields = document.querySelectorAll('.mdc-text-field');
+    const mdcInstances = [];
+
     textFields.forEach(textField => {
-      new MDCTextField(textField);
+      try {
+        const instance = new MDCTextField(textField);
+        mdcInstances.push(instance);
+      } catch (error) {
+        console.warn('Error initializing MDC TextField:', error);
+      }
     });
+
+    return () => {
+      mdcInstances.forEach(instance => {
+        try {
+          instance.destroy();
+        } catch (error) {
+          console.warn('Error destroying MDC TextField:', error);
+        }
+      });
+    };
   }, []);
+
+  if (isCheckingAuth) {
+    return (
+      <div className="login-container loading" dir="rtl">
+        <div className="loading-spinner">
+          <BeatLoader color="#007bff" size={15} />
+        </div>
+      </div>
+    );
+  }
 
   return (
     <div className="login-container" dir="rtl">
-      {/* <h2>Login</h2> */}
       <div className="not-yet-container">
+        <div className="not-yet">
+          <p>{MESSAGES.REGISTER_PROMPT}</p>
+          <button type="button">{MESSAGES.REGISTER_BUTTON}</button>
+        </div>
+      </div>
 
-      <div className="not-yet">
-        <p>تا کنون ثبت نام نکرده اید ؟</p>
-        <button>ثبت نام کنید</button>
-      </div>
-      </div>
       <form onSubmit={handleSubmit} className="loginForm">
         <div className="formStuff">
+          <div className="form-group">
+            <label className="mdc-text-field mdc-text-field--outlined">
+              <span className="mdc-notched-outline">
+                <span className="mdc-notched-outline__leading"></span>
+                <span className="mdc-notched-outline__notch">
+                  <span className="mdc-floating-label" id="username">
+                    {MESSAGES.USERNAME_LABEL}
+                  </span>
+                </span>
+                <span className="mdc-notched-outline__trailing"></span>
+              </span>
+              <input 
+                dir="ltr" 
+                type="text" 
+                style={{ fontFamily: 'VazirMatn UI' }} 
+                className="mdc-text-field__input" 
+                aria-labelledby="username" 
+                value={email} 
+                onChange={handleEmailChange}
+                disabled={isLoading}
+                autoComplete="username"
+                required
+              />
+            </label>
+          </div>
 
-      <div className="form-group">
-        
-      <label className="mdc-text-field mdc-text-field--outlined">
-        <span className="mdc-notched-outline">
-          <span className="mdc-notched-outline__leading"></span>
-          <span className="mdc-notched-outline__notch">
-            <span className="mdc-floating-label" id="username">نام کاربری</span>
-          </span>
-          <span className="mdc-notched-outline__trailing"></span>
-        </span>
-        <input dir="ltr" type="text" style={{ fontFamily: 'VazirMatn UI' }} className="mdc-text-field__input" aria-labelledby="username" value={email} onChange={(e) => setEmail(e.target.value)}/>
-      </label>
-      </div>
+          <div className="form-group">
+            <label className="mdc-text-field mdc-text-field--outlined">
+              <span className="mdc-notched-outline">
+                <span className="mdc-notched-outline__leading"></span>
+                <span className="mdc-notched-outline__notch">
+                  <span className="mdc-floating-label" id="password">
+                    {MESSAGES.PASSWORD_LABEL}
+                  </span>
+                </span>
+                <span className="mdc-notched-outline__trailing"></span>
+              </span>
+              <input 
+                dir="ltr" 
+                type={showPassword ? 'text' : 'password'} 
+                style={{ fontFamily: 'VazirMatn UI' }} 
+                className="mdc-text-field__input" 
+                aria-labelledby="password" 
+                value={password} 
+                onChange={handlePasswordChange}
+                disabled={isLoading}
+                autoComplete="current-password"
+                required
+              />
+              {password && (
+                <button
+                  type="button"
+                  className="eye-icon"
+                  onClick={togglePasswordVisibility}
+                  aria-label={showPassword ? 'Hide password' : 'Show password'}
+                  disabled={isLoading}
+                >
+                  <FontAwesomeIcon icon={showPassword ? faEye : faEyeSlash} />
+                </button>
+              )}
+            </label>
+          </div>
 
-      <div className="form-group">
-        <label className="mdc-text-field mdc-text-field--outlined">
-          <span className="mdc-notched-outline">
-            <span className="mdc-notched-outline__leading"></span>
-            <span className="mdc-notched-outline__notch">
-              <span className="mdc-floating-label" id="password">رمز عبور</span>
-            </span>
-            <span className="mdc-notched-outline__trailing"></span>
-          </span>
-          <input dir="ltr" type={showPassword ? 'text' : 'password'} style={{ fontFamily: 'VazirMatn UI' }} className="mdc-text-field__input" aria-labelledby="password" value={password} onChange={(e) => setPassword(e.target.value)} />
-          {password && (
-            <span className="eye-icon" onClick={togglePasswordVisibility}>
-              <FontAwesomeIcon icon={showPassword ? faEye : faEyeSlash} />
-            </span>
-          )}
-        </label>
-      </div>
-      {/* <div className="remember-me">
-        <input type="checkbox" id="remember-me" style={{ fontFamily: 'VazirMatn UI' }} />
-        <label htmlFor="remember-me" style={{ fontFamily: 'VazirMatn UI' }}>مرا به خاطر بسپار</label>
-      </div> */}
+          <div id="inputPreview" dir="ltr">
+            <span className='vazir checkboxText'>{MESSAGES.REMEMBER_ME}</span>
+            <input 
+              name="rememberMe" 
+              id="demo_opt_1" 
+              type="checkbox" 
+              className="css-checkbox" 
+              ref={rememberMeRef}
+              disabled={isLoading}
+            />
+            <label className='csshide' htmlFor="demo_opt_1">Remember Me</label>
+          </div>
 
-      <div id="inputPreview" dir="ltr">
-        <span className='vazir checkboxText'>مرا به خاطر بسپار</span>
-        <input name="rememberMe" id="demo_opt_1" type="checkbox" className="css-checkbox" ref={rememberMe} />
-        <label className='csshide' for="demo_opt_1">Option 1</label>
-      </div>
-        <button className="loginButton" disabled={loginStateDisabled} >
-          {loginStateDisabled ?       (<BeatLoader
-        color={"#ffffff"}
-        loading={loginStateDisabled}
-        // cssOverride={override}
-        size={14}
-        aria-label="Loading Spinner"
-        data-testid="loader"
-        className="loaderbeat"
-      />):
-
-'ورود'
-}
-
-        </button>
+          <button 
+            className="loginButton" 
+            disabled={isLoading || !email.trim() || !password.trim()}
+            type="submit"
+          >
+            {isLoading ? (
+              <BeatLoader
+                color="#ffffff"
+                loading={isLoading}
+                size={14}
+                aria-label="Loading Spinner"
+                data-testid="loader"
+                className="loaderbeat"
+              />
+            ) : (
+              MESSAGES.LOGIN_BUTTON
+            )}
+          </button>
         </div>
-
       </form>
     </div>
   );
-}
+};
 
 export default Login;

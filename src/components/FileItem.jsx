@@ -1,84 +1,99 @@
 import moment from 'moment-jalaali';
 import { Link } from 'react-router-dom';
+ import { useMemo } from 'react';
 
-const failSafeName = (name) => {
-    let finalName = name;
+const MAX_FILENAME_LENGTH = 15;
 
-    if (name.length > 15) {
-        const firstFive = name.slice(0, 5); // First 5 characters
-        const lastFive = name.slice(-6); // Last 5 characters
-        finalName = firstFive + "..." + lastFive;
-    }
-
-    return finalName;
-
-    // let finalName = name;
-    // if (name.length > 15) {
-    //     finalName = name.slice(0, 7) + "..." + name.split(".")[0].slice(-2) + "."  + name.split(".").pop(); ;
-    // }
-    // return finalName;
+const FILE_STATUS = {
+  COMPLETED: 'COMPLETED',
+  PENDING: 'PENDING',
+  PROCESSING: 'PROCESSING',
+  FAILED: 'FAILED'
 };
 
-const FileItem = (props) => {
-    moment.loadPersian({dialect: 'persian-modern', usePersianDigits: true});
-    const date = moment(props.file.uploaded_at)
-    .locale('fa')
-    .format('jD jMMMM - HH:mm');
-    // console.log("date: "+ String( props.file.stringif);
+const STATUS_LABELS = {
+  [FILE_STATUS.COMPLETED]: 'انجام شده',
+  [FILE_STATUS.PENDING]: 'در حال پردازش',
+  [FILE_STATUS.PROCESSING]: 'در حال پردازش',
+  [FILE_STATUS.FAILED]: 'خطا'
+};
 
-    const faState = (st) => {
+const STATUS_CLASSES = {
+  [FILE_STATUS.COMPLETED]: 'success',
+  [FILE_STATUS.PENDING]: 'pending',
+  [FILE_STATUS.PROCESSING]: 'pending',
+  [FILE_STATUS.FAILED]: 'failed'
+};
 
-        if (st == "COMPLETED") {
-            return (
-                <div className="state success">
-                    انجام شده
-                </div>
-            )
-            
-        } else if (st == "PENDING" || st == "PROCESSING") {
-            return (
-                <div className="state pending">
-                    در حال پردازش
-                </div>
-            )
-        } else if (st == "FAILED") {
-            return (
-                <div className="state failed">
-                    خطا
-                </div>
-            )
-        }
-    }
+const truncateFileName = (name) => {
+  if (!name || name.length <= MAX_FILENAME_LENGTH) return name;
+  
+  const firstPart = name.slice(0, 5);
+  const lastPart = name.slice(-6);
+  return `${firstPart}...${lastPart}`;
+};
 
-    const from = props.langs?.find?.((lang) => lang.id == props.file.from_language) || {name:""};
-    const to = props.langs?.find?.((lang) => lang.id == props.file.to_language) || {name:""};
+const getStatusComponent = (status) => {
+  const label = STATUS_LABELS[status] || 'نامشخص';
+  const className = STATUS_CLASSES[status] || 'unknown';
+  
+  return (
+    <div className={`state ${className}`}>
+      {label}
+    </div>
+  );
+};
 
-    return (
-        <Link to={`/files/${props.file.id}`}>
+const findLanguageById = (languages, id) => {
+  return languages?.find(lang => lang.id === id) || { name: '' };
+};
 
-        <div className="fileItem">
-            <div className="downBar">
-                <div className="fileName" title={props.file.file_name}>
-                    {failSafeName( props.file.file_name)}
-                </div>
-                <div className="fileDate">
-                    {date}
-                </div>
-                <div className="statusBar ">
-                    {faState(props.file.status)}
-                    <div className="lang">
-                        {from.name} to {to.name}
-                    </div>
-                </div>
+const FileItem = ({ file, langs }) => {
+  const formattedDate = useMemo(() => {
+    moment.loadPersian({ dialect: 'persian-modern', usePersianDigits: true });
+    return moment(file.uploaded_at)
+      .locale('fa')
+      .format('jD jMMMM - HH:mm');
+  }, [file.uploaded_at]);
+
+  const fromLanguage = useMemo(() => 
+    findLanguageById(langs, file.from_language), 
+    [langs, file.from_language]
+  );
+
+  const toLanguage = useMemo(() => 
+    findLanguageById(langs, file.to_language), 
+    [langs, file.to_language]
+  );
+
+  const truncatedFileName = useMemo(() => 
+    truncateFileName(file.file_name), 
+    [file.file_name]
+  );
+
+  return (
+    <Link to={`/files/${file.id}`}>
+      <div className="fileItem">
+        <div className="downBar">
+          <div className="fileName" title={file.file_name}>
+            {truncatedFileName}
+          </div>
+          <div className="fileDate">
+            {formattedDate}
+          </div>
+          <div className="statusBar">
+            {getStatusComponent(file.status)}
+            <div className="lang">
+              {fromLanguage.name} to {toLanguage.name}
             </div>
-
-            <div className="downloadBtn">
-
-            </div>
+          </div>
         </div>
-        </Link>
-
-    )
-}
+        <div className="downloadBtn">
+          {/* Download functionality can be added here */}
+        </div>
+      </div>
+    </Link>
+  );
+};
 
 export default FileItem;

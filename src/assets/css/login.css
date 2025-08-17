@@ -192,6 +192,25 @@ body {
   justify-content: center;
 }
 
-.eye-icon {
+.eye-icon, .eye-icon:hover, .eye-icon:focus {
   margin: 2px 4px;
+  padding: 0;
+  background: none;
+  outline: none;
+  border: none;
+}
+
+/* Remove asterisks from required field labels */
+.mdc-floating-label::after,
+.mdc-floating-label::before {
+  content: none !important;
+}
+
+/* Ensure no asterisk is added to required fields */
+input[required] + .mdc-floating-label::after,
+.mdc-text-field--required .mdc-floating-label::after {
+  content: none !important;
+}
+#username, #password {
+  right: 16px !important;
 }

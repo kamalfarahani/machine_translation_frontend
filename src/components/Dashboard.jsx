@@ -116,12 +116,12 @@ const RecentPageItem = ({ name, date, page }) => (
     <div className="dashboard">
       <div className="info-container">
         <div className="west">
-          <img src="/assets/sampledude.avif" className="user-photo" alt="User avatar" />
+          <img src="/assets/user.png" className="user-photo" alt="User avatar" />
         </div>
         <div className="east">
           <div className="rows row1">
             <span className='namefield even'>نام: </span> 
-            <span className="namearea odd">کیومرث شهبازی</span>
+            <span className="namearea odd">مترجم</span>
           </div>
           <div className="rows row2">
             <span className="positionfield even">نقش: </span>
@@ -131,10 +131,10 @@ const RecentPageItem = ({ name, date, page }) => (
             <span className="personalfield even">کد پرسنلی: </span>
             <span className="personalarea odd">1369***10</span>
           </div>
-          <div className="rows row4">
+          {/* <div className="rows row4">
             <span className="lastloginfield even">اخرین ورود: </span>
             <span className="lastloginarea odd">سه شنبه 25 بهمن</span>
-          </div>
+          </div> */}
           <div className="butts">
             <Link to="/translate">
               <button>بخش ترجمه</button>

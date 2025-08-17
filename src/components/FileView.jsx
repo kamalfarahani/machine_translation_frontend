@@ -248,47 +248,79 @@ const FileView = () => {
     }
 
     try {
-      const response = await fetchWithAuth(
-        `${import.meta.env.VITE_API_URL}/translate/files/${fileId}/download`
-      );
-
-      if (response.status === 200) {
-        const data = await response.json();
-        
-        if (data.output_text) {
-          const blob = new Blob([JSON.stringify(data.output_text, null, 2)], { 
-            type: 'text/plain' 
-          });
-          const url = URL.createObjectURL(blob);
-          const a = document.createElement('a');
-          a.href = url;
-          
-          const fileExtension = import.meta.env.VITE_FILE_FORMAT || 'txt';
-          const fileName = fileProp?.file_name?.split('.')[0] || 'translated_file';
-          a.download = `Translated_${fileName}.${fileExtension}`;
-          
-          a.click();
-          URL.revokeObjectURL(url);
-          
-          Swal.fire({
-            ...SWAL_CONFIGS.toast,
-            icon: 'success',
-            title: 'دانلود پرونده آغاز گردید.'
-          });
-        } else {
-          Swal.fire({
-            ...SWAL_CONFIGS.toast,
-            icon: 'error',
-            title: 'خطا در بارگیری',
-            text: `پاسخ سرور: ${data.detail || 'خطای ناشناخته'}`
-          });
-        }
-      } else {
+      // Get access token
+      const accessToken = sessionStorage.getItem("access_token") || localStorage.getItem("access_token");
+      if (!accessToken) {
         Swal.fire({
           ...SWAL_CONFIGS.toast,
           icon: 'error',
           title: 'خطا در دانلود فایل',
-          text: `پاسخ سرور: کد خطا ${response.status}`
+          text: 'توکن دسترسی یافت نشد'
+        });
+        return;
+      }
+
+      // Direct fetch for file download to handle binary data properly
+      const response = await fetch(
+        `${import.meta.env.VITE_API_URL}/translate/files/${fileId}/download/`,
+        {
+          method: 'GET',
+          headers: {
+            'Authorization': `Bearer ${accessToken}`,
+          },
+        }
+      );
+
+      if (response.ok) {
+        // Parse the JSON response to get the output_text
+        const data = await response.json();
+        
+        if (data.output_text) {
+          // Get the file format from environment variable, default to 'md'
+          const fileFormat = import.meta.env.VITE_FILE_FORMAT || 'md';
+          
+          // Generate filename
+          const fileName = fileProp?.file_name?.split('.')[0] || 'translated_file';
+          const filename = `Translated_${fileName}.${fileFormat}`;
+          
+          // Create blob with the output_text content
+          const blob = new Blob([data.output_text], { 
+            type: fileFormat === 'md' ? 'text/markdown' : 'text/plain' 
+          });
+          
+          // Create download link
+          const url = URL.createObjectURL(blob);
+          const a = document.createElement('a');
+          a.href = url;
+          a.download = filename;
+          
+          // Trigger download
+          document.body.appendChild(a);
+          a.click();
+          document.body.removeChild(a);
+          
+          // Clean up
+          URL.revokeObjectURL(url);
+        } else {
+          throw new Error('No output text found in response');
+        }
+      } else if (response.status === 401) {
+        // Handle unauthorized access
+        Swal.fire({
+          ...SWAL_CONFIGS.toast,
+          icon: 'error',
+          title: 'خطا در دانلود فایل',
+          text: 'دسترسی غیرمجاز'
+        });
+        navigate('/login');
+      } else {
+        // Handle other errors
+        const errorData = await response.json().catch(() => ({}));
+        Swal.fire({
+          ...SWAL_CONFIGS.toast,
+          icon: 'error',
+          title: 'خطا در دانلود فایل',
+          text: `پاسخ سرور: ${errorData.detail || `کد خطا ${response.status}`}`
         });
       }
     } catch (error) {
@@ -300,7 +332,7 @@ const FileView = () => {
         text: `خطا: ${error.message || 'خطای غیر منتظره'}`
       });
     }
-  }, [fileId, fileProp?.file_name]);
+  }, [fileId, fileProp?.file_name, navigate]);
 
   useEffect(() => {
     getFileData();

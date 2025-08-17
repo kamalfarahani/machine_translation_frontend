@@ -189,27 +189,37 @@ const Login = () => {
   }, [checkAuthStatus]);
 
   useEffect(() => {
-    const textFields = document.querySelectorAll('.mdc-text-field');
-    const mdcInstances = [];
+    // Add a small delay to ensure DOM is fully rendered before initializing MDC components
+    const initMDC = setTimeout(() => {
+      const textFields = document.querySelectorAll('.mdc-text-field');
+      const mdcInstances = [];
 
-    textFields.forEach(textField => {
-      try {
-        const instance = new MDCTextField(textField);
-        mdcInstances.push(instance);
-      } catch (error) {
-        console.warn('Error initializing MDC TextField:', error);
-      }
-    });
-
-    return () => {
-      mdcInstances.forEach(instance => {
+      textFields.forEach(textField => {
         try {
-          instance.destroy();
+          // Ensure the element exists and hasn't been initialized already
+          if (textField && !textField.mdcInstance) {
+            const instance = new MDCTextField(textField);
+            textField.mdcInstance = instance; // Store reference to prevent re-initialization
+            mdcInstances.push(instance);
+          }
         } catch (error) {
-          console.warn('Error destroying MDC TextField:', error);
+          console.warn('Error initializing MDC TextField:', error);
         }
       });
-    };
+
+      // Clean up function
+      return () => {
+        mdcInstances.forEach(instance => {
+          try {
+            instance.destroy();
+          } catch (error) {
+            console.warn('Error destroying MDC TextField:', error);
+          }
+        });
+      };
+    }, 100); // Small delay to ensure DOM is ready
+
+    return () => clearTimeout(initMDC);
   }, []);
 
   if (isCheckingAuth) {
@@ -272,6 +282,7 @@ const Login = () => {
               </span>
               <input 
                 dir="ltr" 
+                id="password"
                 type={showPassword ? 'text' : 'password'} 
                 style={{ fontFamily: 'VazirMatn UI' }} 
                 className="mdc-text-field__input" 

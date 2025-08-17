@@ -49,3 +49,33 @@ $mdc-theme-on-primary: #2F3131;
   color: #2F3131;
   z-index: 1;
 }
+
+// Ensure floating label transition works correctly
+.mdc-floating-label {
+  transition: transform 0.15s cubic-bezier(0.4, 0, 0.2, 1), 
+              color 0.15s cubic-bezier(0.4, 0, 0.2, 1);
+  transform-origin: top right;
+}
+
+.mdc-text-field--outlined.mdc-text-field--focused .mdc-floating-label,
+.mdc-text-field--outlined.mdc-text-field--no-label .mdc-floating-label {
+  transform: translateY(-200%) scale(0.75);
+}
+
+.mdc-text-field--outlined .mdc-floating-label {
+  position: absolute;
+  right: 16px;
+  top: 50%;
+  transform: translateY(-50%);
+  pointer-events: none;
+  will-change: transform;
+}
+
+.mdc-text-field--outlined.mdc-text-field--dense .mdc-floating-label {
+  transform: translateY(-100%) scale(0.923);
+}
+
+.mdc-text-field--outlined.mdc-text-field--dense.mdc-text-field--focused .mdc-floating-label,
+.mdc-text-field--outlined.mdc-text-field--dense.mdc-text-field--no-label .mdc-floating-label {
+  transform: translateY(-133%) scale(0.75);
+}

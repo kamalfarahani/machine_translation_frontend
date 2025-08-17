@@ -254,6 +254,7 @@ const Translate = () => {
   const sideMenuRef = useRef(null);
   const pageMakerButton = useRef(null);
   const textAreaRef = useRef(null);
+  const lastFetchTimeRef = useRef(0);
 
   // Router
   const navigate = useNavigate();
@@ -354,6 +355,16 @@ const Translate = () => {
   }, [languages]);
 
   const fetchChatMessages = useCallback(async (pageId) => {
+    // Throttling mechanism to prevent infinite loops
+    const now = Date.now();
+    if (now - lastFetchTimeRef.current < 500) {
+      // Skip if called within 500ms of last call
+      console.log('Skipping fetchChatMessages call (throttled)');
+      return;
+    }
+    
+    lastFetchTimeRef.current = now;
+    
     setIsLoading(true);
     setError(null);
     
@@ -376,7 +387,7 @@ const Translate = () => {
     } finally {
       setIsLoading(false);
     }
-  }, []);
+  }, [transformTranslationResponse, formatMessagesForDisplay]);
 
   // Message Management
   const requestTranslation = useCallback(async (text, type) => {
@@ -497,8 +508,10 @@ const Translate = () => {
     setSourceLanguage(from);
     setTargetLanguage(to);
     fetchChatMessages(chat.chat_id);
-    navigate(`/translate/page/${chat.id}`);
     setPendingScroll(true);
+    
+    // Update the URL without triggering additional effects
+    navigate(`/translate/page/${chat.id}`, { replace: true });
   }, [languages, fetchChatMessages, navigate]);
 
   const makeNewPage = useCallback(() => {
@@ -759,9 +772,17 @@ const Translate = () => {
     if (pageId && recentChats.length > 0 && !urlLoading) {
       const targetChat = recentChats.find(chat => chat.id === parseInt(pageId));
       
-      if (targetChat && isActive) {
-        setUrlLoading(true);
-        handleChatClick(targetChat);
+      // Only process if the chat isn't already selected
+      if (targetChat && (!selectedChat || selectedChat.id !== targetChat.id) && isActive) {
+        // Update selected chat state directly instead of calling handleChatClick
+        setSelectedChat(targetChat);
+        const from = languages.find((item) => item.id === targetChat.fromLanguage);
+        const to = languages.find((item) => item.id === targetChat.toLanguage);
+        
+        setSourceLanguage(from);
+        setTargetLanguage(to);
+        fetchChatMessages(targetChat.chat_id);
+        setPendingScroll(true);
       } else if (!targetChat && isActive) {
         navigate('/translate', { replace: true });
       }
@@ -770,7 +791,7 @@ const Translate = () => {
     return () => {
       isActive = false;
     };
-  }, [pageId, recentChats, urlLoading, handleChatClick, navigate]);
+  }, [pageId, recentChats, urlLoading, languages, fetchChatMessages, navigate, selectedChat]);
 
   useEffect(() => {
     connectWebSocket();

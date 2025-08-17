@@ -1,36 +1,56 @@
-import { useEffect } from "react";
-import "../assets/css/anims.css"
-const imageUrls = [
-    "/assets/gifs/1.gif",
-     "/assets/gifs/2.gif",
-      "/assets/gifs/3.gif",
-       "/assets/gifs/4.gif",
-       "/assets/gifs/5.gif"
-    ];
+import { useEffect, useMemo } from "react";
+import "../assets/css/anims.css";
+
+const ANIMATION_GIFS = Array.from({ length: 5 }, (_, i) => `/assets/gifs/${i + 1}.gif`);
+
+const getAnimationId = (url) => {
+  const match = url.match(/\/(\d+)\./);
+  return match ? match[1] : '1';
+};
 
 export const usePreloadImages = () => {
-    imageUrls.forEach((url) => {
-        const img = new Image();
-        img.src = url;
+  useEffect(() => {
+    ANIMATION_GIFS.forEach((url) => {
+      const img = new Image();
+      img.src = url;
     });
+  }, []);
 };
 
 export const ShowRandomAnimation = () => {
-    const randomIndex = Math.floor(Math.random() * imageUrls.length);
-    const randomImageUrl = imageUrls[randomIndex];
-    const number = randomImageUrl.match(/\/(\d+)\./)[1];
-    return (
-        <img src={randomImageUrl} alt="Thinking" id={`anim-${number}`} />
-    )
-}
+  const animationData = useMemo(() => {
+    const randomIndex = Math.floor(Math.random() * ANIMATION_GIFS.length);
+    const url = ANIMATION_GIFS[randomIndex];
+    return {
+      url,
+      id: getAnimationId(url)
+    };
+  }, []);
 
-export const NotSoRandomAnimation = (props) => {
-    // based on 5 imageUrls
-    const image = Math.floor((Math.abs(props.messageId) % 10) / 2);
-    // console.log("chosed "+image +"for "+props.messageId);
-    const randomImageUrl = imageUrls[image];
-    const number = randomImageUrl.match(/\/(\d+)\./)[1];
-    return (
-        <img src={randomImageUrl} alt="Thinking" id={`anim-${number}`} />
-    )
-}
+  return (
+    <img 
+      src={animationData.url} 
+      alt="Thinking" 
+      id={`anim-${animationData.id}`} 
+    />
+  );
+};
+
+export const NotSoRandomAnimation = ({ messageId }) => {
+  const animationData = useMemo(() => {
+    const index = Math.floor((Math.abs(messageId) % 10) / 2);
+    const url = ANIMATION_GIFS[index];
+    return {
+      url,
+      id: getAnimationId(url)
+    };
+  }, [messageId]);
+
+  return (
+    <img 
+      src={animationData.url} 
+      alt="Thinking" 
+      id={`anim-${animationData.id}`} 
+    />
+  );
+};

@@ -1,302 +1,360 @@
-import React, { useState, useEffect, useRef } from 'react';
-import '../assets/css/translate.css';
-import '../assets/css/messagecard.css';
+import React, { useState, useEffect, useRef, useCallback, useMemo } from 'react';
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
 import { faCopy, faThumbsUp, faThumbsDown, faTrash, faRotate } from '@fortawesome/free-solid-svg-icons';
 import Swal from 'sweetalert2';
-import {fetchWithAuth} from './fetchjwt.js';
-import { ShowRandomAnimation, usePreloadImages, NotSoRandomAnimation } from './AnimationHandler';
 
-const MessageCard = ({ message, sender, chatId, messageId, isLastMessage, onDelete, status, requestTranslation, handlePendingMessage }) => {
-  if (status === "DELETED") return null;
+import '../assets/css/translate.css';
+import '../assets/css/messagecard.css';
+import { fetchWithAuth } from './fetchjwt.js';
+import { NotSoRandomAnimation } from './AnimationHandler';
 
+const MESSAGE_STATUS = {
+  PENDING: 'PENDING',
+  DELETED: 'DELETED'
+};
+
+const SENDER_TYPES = {
+  YOU: 'You',
+  ASSISTANT: 'Assistant'
+};
+
+const REACTION_TYPES = {
+  LIKE: 'LIKE',
+  DISLIKE: 'DISLIKE'
+};
+
+const MENU_OPTIONS = {
+  COPY: 'copy',
+  DELETE: 'delete',
+  GOOD: 'good',
+  BAD: 'bad',
+  RETRANSLATE: 'retranslate'
+};
+
+const SWAL_CONFIGS = {
+  success: {
+    toast: true,
+    position: 'top-end',
+    icon: 'success',
+    timer: 3000,
+    timerProgressBar: true,
+    showConfirmButton: false,
+    customClass: {
+      title: 'swal-persian',
+      popup: 'swal-persian'
+    }
+  },
+  error: {
+    toast: true,
+    position: 'top-end',
+    icon: 'error',
+    timer: 3000,
+    timerProgressBar: true,
+    showConfirmButton: false,
+    customClass: {
+      title: 'swal-persian',
+      content: 'swal-persian',
+      popup: 'swal-persian'
+    }
+  },
+  confirmation: {
+    icon: 'warning',
+    showCancelButton: true,
+    confirmButtonColor: '#3085d6',
+    cancelButtonColor: '#d33',
+    cancelButtonText: 'انصراف',
+    customClass: {
+      title: 'swal-persian',
+      content: 'swal-persian',
+      popup: 'swal-persian'
+    }
+  }
+};
+
+const MESSAGES = {
+  TRANSLATING: 'در حال ترجمه',
+  FEEDBACK_SENT: 'بازخورد ارسال شد',
+  FEEDBACK_ERROR: 'خطا در ارسال بازخورد',
+  DELETE_CONFIRM_TITLE: 'آیا مطمئن هستید؟',
+  DELETE_CONFIRM_TEXT: 'این پیام حذف خواهد شد!',
+  DELETE_CONFIRM_BUTTON: 'بله، حذف کن!',
+  DELETE_SUCCESS: 'پیام با موفقیت حذف شد',
+  DELETE_ERROR: 'خطا در حذف پیام',
+  TRY_AGAIN: 'لطفا مجددا تلاش کنید',
+  COPY: 'رونوشت',
+  GOOD: 'خوب بود',
+  BAD: 'بد بود',
+  RETRANSLATE: 'ترجمه مجدد',
+  DELETE: 'پاک کردن'
+};
+
+const MessageCard = ({ 
+  message, 
+  sender, 
+  chatId, 
+  messageId, 
+  isLastMessage = false, 
+  onDelete, 
+  status, 
+  requestTranslation, 
+  handlePendingMessage 
+}) => {
   const [showMenu, setShowMenu] = useState(false);
   const menuRef = useRef(null);
-  // status = "PENDING";
-  if(status == "PENDING" && sender == "Assistant") {
-    message = "در حال ترجمه ";
-  }
 
-  useEffect(() => {
-    const handleClickOutside = (event) => {
-      if (menuRef.current && !menuRef.current.contains(event.target)) {
-        setShowMenu(false);
-      }
-    };
+  // Early return for deleted messages
+  if (status === MESSAGE_STATUS.DELETED) return null;
 
-    document.addEventListener('mousedown', handleClickOutside);
-    return () => document.removeEventListener('mousedown', handleClickOutside);
+  const isYou = useMemo(() => sender.toLowerCase() === 'you', [sender]);
+  const isAssistant = useMemo(() => sender === SENDER_TYPES.ASSISTANT, [sender]);
+  const isPending = useMemo(() => status === MESSAGE_STATUS.PENDING, [status]);
+  const isWelcomeMessage = useMemo(() => messageId === "welcome-msg", [messageId]);
+
+  // Calculate message ID for API calls
+  const getMessageApiId = useCallback(() => {
+    if (isAssistant) {
+      return messageId / 2;
+    }
+    return (messageId + 1) / 2;
+  }, [messageId, isAssistant]);
+
+  const displayMessage = useMemo(() => {
+    if (isPending && isAssistant) {
+      return MESSAGES.TRANSLATING;
+    }
+    return message;
+  }, [message, isPending, isAssistant]);
+
+  const showAlert = useCallback((config) => {
+    return Swal.fire(config);
   }, []);
 
-  const handleContextMenu = (e) => {
-    e.preventDefault();
-    setShowMenu(!showMenu);
-  };
+  const handleClickOutside = useCallback((event) => {
+    if (menuRef.current && !menuRef.current.contains(event.target)) {
+      setShowMenu(false);
+    }
+  }, []);
 
-  const reaction = async (react) => {
-    let mess = 0;
-        if (sender == "Assistant") {
-          mess = messageId / 2;
-        } else {
-          mess = (messageId + 1)/2;
-        }
+  const handleContextMenu = useCallback((e) => {
+    e.preventDefault();
+    setShowMenu(prev => !prev);
+  }, []);
+
+  const sendReaction = useCallback(async (reactionType) => {
     try {
-      const response = await fetchWithAuth(`${import.meta.env.VITE_API_URL}/translate/items/${mess}/react/`, {
-        method: 'POST',
-        body: JSON.stringify({ 'reaction':react }),
-      });
+      const apiMessageId = getMessageApiId();
+      const response = await fetchWithAuth(
+        `${import.meta.env.VITE_API_URL}/translate/items/${apiMessageId}/react/`,
+        {
+          method: 'POST',
+          body: JSON.stringify({ reaction: reactionType }),
+        }
+      );
 
       if (response.ok) {
-        Swal.fire({
-          toast: true,
-          position: 'top-end',
-          icon: 'success',
-          title: 'بازخورد ارسال شد',
-          timer: 3000,
-          timerProgressBar: true,
-          showConfirmButton: false,
-          customClass: {
-            title: 'swal-persian',
-            popup: 'swal-persian'
-          }
+        showAlert({
+          ...SWAL_CONFIGS.success,
+          title: MESSAGES.FEEDBACK_SENT
         });
+      } else {
+        throw new Error('Failed to send reaction');
+      }
+    } catch (error) {
+      console.error('Error sending reaction:', error);
+      showAlert({
+        ...SWAL_CONFIGS.error,
+        title: MESSAGES.FEEDBACK_ERROR
+      });
+    }
+  }, [getMessageApiId, showAlert]);
+
+  const copyToClipboard = useCallback(async () => {
+    try {
+      await navigator.clipboard.writeText(message);
+    } catch (error) {
+      console.error('Failed to copy to clipboard:', error);
+    }
+  }, [message]);
+
+  const deleteMessage = useCallback(async () => {
+    const result = await showAlert({
+      ...SWAL_CONFIGS.confirmation,
+      title: MESSAGES.DELETE_CONFIRM_TITLE,
+      text: MESSAGES.DELETE_CONFIRM_TEXT,
+      confirmButtonText: MESSAGES.DELETE_CONFIRM_BUTTON
+    });
+
+    if (!result.isConfirmed) return;
+
+    try {
+      const apiMessageId = getMessageApiId();
+      const response = await fetchWithAuth(
+        `${import.meta.env.VITE_API_URL}/translate/items/${apiMessageId}/`,
+        { method: 'DELETE' }
+      );
+
+      if (response.ok) {
+        showAlert({
+          ...SWAL_CONFIGS.success,
+          title: MESSAGES.DELETE_SUCCESS
+        });
+        onDelete(messageId, sender);
       } else {
         throw new Error('Failed to delete message');
       }
-    } catch (e) {
-      Swal.fire({
-        toast: true,
-        position: 'top-end',
-        icon: 'error',
-        title: 'خطا در ارسال بازخورد',
-        timer: 3000,
-        timerProgressBar: true,
-        showConfirmButton: false,
-        customClass: {
-          title: 'swal-persian',
-          content: 'swal-persian',
-          popup: 'swal-persian'
-        }
+    } catch (error) {
+      console.error('Error deleting message:', error);
+      showAlert({
+        ...SWAL_CONFIGS.error,
+        title: MESSAGES.DELETE_ERROR,
+        text: MESSAGES.TRY_AGAIN
       });
     }
-  }
+  }, [getMessageApiId, showAlert, onDelete, messageId, sender]);
 
-  const handleOptionClick = async (option) => {
-    switch(option) {
-      case 'copy':
-        navigator.clipboard.writeText(message);
-        break;
-      case 'delete':
-        Swal.fire({
-          title: 'آیا مطمئن هستید؟',
-          text: "این پیام حذف خواهد شد!",
-          icon: 'warning',
-          showCancelButton: true,
-          confirmButtonColor: '#3085d6',
-          cancelButtonColor: '#d33',
-          confirmButtonText: 'بله، حذف کن!',
-          cancelButtonText: 'انصراف',
-          customClass: {
-            title: 'swal-persian',
-            content: 'swal-persian',
-            popup: 'swal-persian'
-          }
-        }).then(async (result) => {
-          if (result.isConfirmed) {
-            try {
-              let mess = 0;
-              if (sender == "Assistant") {
-                mess = messageId / 2;
-              } else {
-                mess = (messageId + 1)/2;
-              }
-              // const accessToken = document.cookie
-              //   .split('; ')
-              //   .find(row => row.startsWith('access_token='))
-              //   ?.split('=')[1];
+  const retranslateMessage = useCallback(async () => {
+    const apiMessageId = getMessageApiId();
+    const success = await requestTranslation(apiMessageId, "retranslate");
+    if (success) {
+      handlePendingMessage(apiMessageId * 2, sender);
+    }
+  }, [getMessageApiId, requestTranslation, handlePendingMessage, sender]);
 
-              // const response = await fetch(`${import.meta.env.VITE_API_URL}/translate/items/${mess}/`, {
-              //   method: 'DELETE',
-              //   headers: {
-              //     'Authorization': `Bearer ${accessToken}`
-              //   }
-              // });
-              const response = await fetchWithAuth(`${import.meta.env.VITE_API_URL}/translate/items/${mess}/`, {
-                method: 'DELETE'
-              });
-
-              if (response.ok) {
-                Swal.fire({
-                  toast: true,
-                  position: 'top-end',
-                  icon: 'success',
-                  title: 'پیام با موفقیت حذف شد',
-                  timer: 3000,
-                  timerProgressBar: true,
-                  showConfirmButton: false,
-                  customClass: {
-                    title: 'swal-persian',
-                    popup: 'swal-persian'
-                  }
-                });
-                onDelete(messageId, sender);
-              } else {
-                throw new Error('Failed to delete message');
-              }
-            } catch (error) {
-              Swal.fire({
-                toast: true,
-                position: 'top-end',
-                icon: 'error',
-                title: 'خطا در حذف پیام',
-                text: 'لطفا مجددا تلاش کنید',
-                timer: 3000,
-                timerProgressBar: true,
-                showConfirmButton: false,
-                customClass: {
-                  title: 'swal-persian',
-                  content: 'swal-persian',
-                  popup: 'swal-persian'
-                }
-              });
-            }
-          }
-        });
+  const handleOptionClick = useCallback(async (option) => {
+    switch (option) {
+      case MENU_OPTIONS.COPY:
+        await copyToClipboard();
         break;
-      case 'good':
-        await reaction("LIKE");
-        // Handle good feedback
+      case MENU_OPTIONS.DELETE:
+        await deleteMessage();
         break;
-      case 'bad':
-        await reaction("DISLIKE");
-        // Handle bad feedback
+      case MENU_OPTIONS.GOOD:
+        await sendReaction(REACTION_TYPES.LIKE);
         break;
-      case 'retranslate': 
-        let mess = 0;
-        if (sender == "Assistant") {
-          mess = messageId / 2;
-        } else {
-          mess = (messageId + 1)/2;
-        }
-        const ans = await requestTranslation(mess, "retranslate");
-        if (ans ) {
-          handlePendingMessage(mess * 2, sender);
-        }
+      case MENU_OPTIONS.BAD:
+        await sendReaction(REACTION_TYPES.DISLIKE);
+        break;
+      case MENU_OPTIONS.RETRANSLATE:
+        await retranslateMessage();
         break;
     }
     setShowMenu(false);
-  };
+  }, [copyToClipboard, deleteMessage, sendReaction, retranslateMessage]);
+
+  const renderMessageContent = useCallback(() => {
+    return displayMessage.split('\n').map((line, index, array) => (
+      <React.Fragment key={index}>
+        {line}
+        {index < array.length - 1 && <br />}
+        {isPending && isAssistant && <NotSoRandomAnimation messageId={messageId} />}
+      </React.Fragment>
+    ));
+  }, [displayMessage, isPending, isAssistant, messageId]);
+
+  const MenuButton = useCallback(({ option, icon, label, className = '' }) => (
+    <div 
+      className={className}
+      onClick={() => handleOptionClick(option)}
+      style={{ 
+        padding: '8px', 
+        cursor: 'pointer', 
+        display: 'flex', 
+        alignItems: 'center', 
+        gap: '8px' 
+      }}
+    >
+      <FontAwesomeIcon icon={icon} /> {label}
+    </div>
+  ), [handleOptionClick]);
+
+  const ActionButton = useCallback(({ option, icon, className }) => (
+    <button 
+      className={className}
+      onClick={() => handleOptionClick(option)}
+      aria-label={className}
+    >
+      <FontAwesomeIcon icon={icon} />
+    </button>
+  ), [handleOptionClick]);
+
+  useEffect(() => {
+    document.addEventListener('mousedown', handleClickOutside);
+    return () => document.removeEventListener('mousedown', handleClickOutside);
+  }, [handleClickOutside]);
 
   return (
     <div 
-      className={`message-card ${sender.toLowerCase() === "you" ? 'sent' : 'received'} ${isLastMessage ? 'last-message' : ''}`}
+      className={`message-card ${isYou ? 'sent' : 'received'} ${isLastMessage ? 'last-message' : ''}`}
       data-chat-id={chatId}
       data-message-id={messageId}
     >
-      {/* <div className="message-sender">{sender}</div> */}
       <div className="message-content">
-        {message.split('\n').map((line, index, array) => (
-          <React.Fragment key={index}>
-            {line}
-            {index < array.length - 1 && <br />} {status == "PENDING" && sender == "Assistant" && <NotSoRandomAnimation messageId={messageId} />}
-            {/* {messageId} */}
-          </React.Fragment>
-        ))}
+        {renderMessageContent()}
       </div>
-      {messageId !== "welcome-msg" && (
+
+      {!isWelcomeMessage && (
         <div 
-          className={`message-options ${sender.toLowerCase() === "you" ? 'left' : 'right'}`}
+          className={`message-options ${isYou ? 'left' : 'right'}`}
           onClick={handleContextMenu}
           ref={menuRef}
           style={{ 
             position: 'relative',
             cursor: 'pointer',
             padding: '5px',
-            float: sender.toLowerCase() === "you" ? 'left' : 'right'
+            float: isYou ? 'left' : 'right'
           }}
         >
           ⋮
           {showMenu && (
             <div className="message-menu">
-              <div 
-                onClick={() => handleOptionClick('copy')}
-                style={{ padding: '8px', cursor: 'pointer', display: 'flex', alignItems: 'center', gap: '8px' }}
-              >
-                <FontAwesomeIcon icon={faCopy} /> رونوشت
-              </div>
-              {sender.toLowerCase() !== "you" && (
+              <MenuButton 
+                option={MENU_OPTIONS.COPY} 
+                icon={faCopy} 
+                label={MESSAGES.COPY} 
+              />
+              
+              {!isYou && (
                 <>
-                  <div 
-                  className="context-green"
-                    onClick={() => handleOptionClick('good')}
-                    style={{ padding: '8px', cursor: 'pointer', display: 'flex', alignItems: 'center', gap: '8px' }}
-                  >
-                    <FontAwesomeIcon icon={faThumbsUp} /> خوب بود
-                  </div>
-                  <div 
-                    onClick={() => handleOptionClick('bad')}
-                    style={{ padding: '8px', cursor: 'pointer', display: 'flex', alignItems: 'center', gap: '8px' }}
-                  >
-                    <FontAwesomeIcon icon={faThumbsDown} /> بد بود
-                  </div>
-                  
-                  <div 
-                    onClick={() => handleOptionClick('retranslate')}
-                    style={{ padding: '8px', cursor: 'pointer', display: 'flex', alignItems: 'center', gap: '8px' }}
-                  >
-                    <FontAwesomeIcon icon={faRotate} /> ترجمه مجدد
-                  </div>
-
+                  <MenuButton 
+                    option={MENU_OPTIONS.GOOD} 
+                    icon={faThumbsUp} 
+                    label={MESSAGES.GOOD}
+                    className="context-green"
+                  />
+                  <MenuButton 
+                    option={MENU_OPTIONS.BAD} 
+                    icon={faThumbsDown} 
+                    label={MESSAGES.BAD}
+                  />
+                  <MenuButton 
+                    option={MENU_OPTIONS.RETRANSLATE} 
+                    icon={faRotate} 
+                    label={MESSAGES.RETRANSLATE}
+                  />
                 </>
               )}
               
-                  <div 
-                  className="context-red"
-                    onClick={() => handleOptionClick('delete')}
-                    style={{ padding: '8px', cursor: 'pointer', color:'red', display: 'flex', alignItems: 'center', gap: '8px' }}
-                  >
-                    <FontAwesomeIcon icon={faTrash} /> پاک کردن
-              </div>
-
+              <MenuButton 
+                option={MENU_OPTIONS.DELETE} 
+                icon={faTrash} 
+                label={MESSAGES.DELETE}
+                className="context-red"
+              />
             </div>
           )}
         </div>
       )}
 
-      {messageId !== "welcome-msg" && (
-
-      <div className="under-bar">
-        <button className="dislike"
-          onClick={() => handleOptionClick('bad')}
-
-        >
-          <FontAwesomeIcon icon={faThumbsDown} />
-        </button>
-        <button className="like"
-                        onClick={() => handleOptionClick('good')}
-
-        >
-          <FontAwesomeIcon icon={faThumbsUp} />
-        </button>
-        <button className="retranslate"
-                        onClick={() => handleOptionClick('retranslate')}
-        >
-          <FontAwesomeIcon icon={faRotate} />
-        </button>
-        <button className="copy"
-                        onClick={() => handleOptionClick('copy')}
-        >
-          <FontAwesomeIcon icon={faCopy} />
-        </button>
-        <button className="delete"
-                        onClick={() => handleOptionClick('delete')}
-        >
-          <FontAwesomeIcon icon={faTrash} />
-        </button>
-      </div>
+      {!isWelcomeMessage && (
+        <div className="under-bar">
+          <ActionButton option={MENU_OPTIONS.BAD} icon={faThumbsDown} className="dislike" />
+          <ActionButton option={MENU_OPTIONS.GOOD} icon={faThumbsUp} className="like" />
+          <ActionButton option={MENU_OPTIONS.RETRANSLATE} icon={faRotate} className="retranslate" />
+          <ActionButton option={MENU_OPTIONS.COPY} icon={faCopy} className="copy" />
+          <ActionButton option={MENU_OPTIONS.DELETE} icon={faTrash} className="delete" />
+        </div>
       )}
-
-</div>
+    </div>
   );
 };
 

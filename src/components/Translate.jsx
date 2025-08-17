@@ -1,146 +1,228 @@
-import React, { useState, useEffect, useRef } from 'react';
-import '../assets/css/translate.css';
+import React, { useState, useEffect, useRef, useCallback, useMemo } from 'react';
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
 import { faAnglesLeft, faAnglesRight, faRotate, faBars, faXmark, faHome, faPlus, faTrash, faArrowLeft, faArrowRight } from '@fortawesome/free-solid-svg-icons';
+import { useNavigate, useParams, Link } from 'react-router-dom';
+import Swal from "sweetalert2";
+import moment from 'moment-jalaali';
+
+import '../assets/css/translate.css';
+import "../assets/css/translate-responsive.css";
 import MessageCard from './MessageCard';
 import TranslateSplash from './TranslateSplash';
 import LanguageSelector from './LanguageSelector';
 import { transformTranslationResponse, formatMessagesForDisplay } from '../adapters/TranslationAdapter';
-import Swal from "sweetalert2";
-import { useNavigate, useParams, Link } from 'react-router-dom';
 import { usePreloadImages } from './AnimationHandler';
-import {fetchWithAuth} from './fetchjwt.js';
-import "../assets/css/translate-responsive.css";
-import moment from 'moment-jalaali'
-    moment.loadPersian({dialect: 'persian-modern', usePersianDigits: true});
+import { fetchWithAuth } from './fetchjwt.js';
 
-// WebSocket connection states
+// Initialize moment with Persian settings
+moment.loadPersian({ dialect: 'persian-modern', usePersianDigits: true });
+
+// Constants
 const WS_STATES = {
   CONNECTING: 'connecting',
   CONNECTED: 'connected',
   DISCONNECTED: 'disconnected'
 };
 
-const RecentChatItem = ({ name, lastMessage, timestamp, onClick, id,selectedChat, setSelectedChat, fetchChats, setSourceLanguage, setTargetLanguage }) => {
-  
-  const selecId = selectedChat?.id || 0;
-  
-  return (
-    <div className="rci-parent">
-
-    <div className={`recent-chat-item ${selecId === id ? 'selected' : ''}`} onClick={onClick}>
-      <div className="topBar">
-
-       <div className="chatName">{name}</div>
-       
-      </div>
-
-      <div className="buttBar">
-
-       <div className="chatTime">{timestamp}</div>
-       <div className="chatLang" dir="auto">{lastMessage}</div>
-      </div>
-    </div>
-    
-
-    <button className="delete-page">
-        <FontAwesomeIcon icon={faTrash} onClick={() => deletePage(id, setSelectedChat, fetchChats, setSourceLanguage, setTargetLanguage)} />
-        {/* {id}  */}
-       </button>
-
-    </div>
-  );
+const MESSAGE_STATUS = {
+  PENDING: 'PENDING',
+  SUCCESS: 'SUCCESS',
+  DELETED: 'DELETED'
 };
 
-const deletePage = (id, setSelectedChat, fetchChats, setSourceLanguage, setTargetLanguage) => {
-  Swal.fire({
-    title: 'آیا مطمئن هستید؟',
-    text: "این صفحه حذف خواهد شد!",
+const MESSAGE_TYPES = {
+  CREATE: 'create',
+  RETRANSLATE: 'retranslate'
+};
+
+const SENDER_TYPES = {
+  YOU: 'you',
+  ASSISTANT: 'Assistant'
+};
+
+const SWAL_CONFIGS = {
+  success: {
+    toast: true,
+    position: 'top-end',
+    icon: 'success',
+    timer: 3000,
+    timerProgressBar: true,
+    showConfirmButton: false,
+    customClass: {
+      title: 'swal-persian',
+      popup: 'swal-persian'
+    }
+  },
+  error: {
+    toast: true,
+    position: 'top-end',
+    icon: 'error',
+    timer: 3000,
+    timerProgressBar: true,
+    showConfirmButton: false,
+    customClass: {
+      title: 'swal-persian',
+      content: 'swal-persian',
+      popup: 'swal-persian'
+    }
+  },
+  confirmation: {
     icon: 'warning',
     showCancelButton: true,
     confirmButtonColor: '#3085d6',
     cancelButtonColor: '#d33',
-    confirmButtonText: 'بله، حذف کن!',
     cancelButtonText: 'انصراف',
     customClass: {
       title: 'swal-persian',
       content: 'swal-persian',
       popup: 'swal-persian'
     }
-  }).then(async (result) => {
-    if (result.isConfirmed) {
-      try {
-        // const accessToken = document.cookie
-        //   .split('; ')
-        //   .find(row => row.startsWith('access_token='))
-        //   ?.split('=')[1];
+  }
+};
 
-        // const response = await fetch(`${import.meta.env.VITE_API_URL}/translate/pages/${id}/`, {
-        //   method: 'DELETE',
-        //   headers: {
-        //     'Authorization': `Bearer ${accessToken}`
-        //   }
-        // });
-        const response = await fetchWithAuth(`${import.meta.env.VITE_API_URL}/translate/pages/${id}/`, {
-            method: 'DELETE'
-          });
-          //console.log("Del resp: ", response);
-        if (response.ok) {
-          Swal.fire({
-            toast: true,
-            position: 'top-end',
-            icon: 'success',
-            title: 'صفحه با موفقیت حذف شد',
-            timer: 3000,
-            timerProgressBar: true,
-            showConfirmButton: false,
-            customClass: {
-              title: 'swal-persian',
-              popup: 'swal-persian'
-            }
-          });
-          // Refresh the page list or update state
-          // window.location.reload();
-          // makeNewPage();
-          setSelectedChat(null);
-          setSourceLanguage(null);
-          setTargetLanguage(null);
-      
-          setTimeout(()=>{
+const MESSAGES = {
+  TRANSLATING: 'در حال ترجمه',
+  DELETE_CONFIRM_TITLE: 'آیا مطمئن هستید؟',
+  DELETE_CONFIRM_TEXT: 'این صفحه حذف خواهد شد!',
+  DELETE_CONFIRM_BUTTON: 'بله، حذف کن!',
+  DELETE_SUCCESS: 'صفحه با موفقیت حذف شد',
+  DELETE_ERROR: 'خطا در حذف صفحه',
+  PAGE_CREATE_SUCCESS: 'صفحه جدید ایجاد شد',
+  PAGE_CREATE_ERROR: 'خطا در ایجاد صفحه',
+  LANGUAGE_UNDEFINED: 'زبان نامشخص',
+  LANGUAGE_SELECT_PROMPT: 'لطفا زبان مبدا و مقصد را انتخاب نمایید!',
+  INVALID_TITLE: 'عنوان نامعتبر',
+  TITLE_LENGTH_ERROR: 'عنوان شما باید بیش از سه حرف باشد',
+  CONNECTION_ERROR: 'خطا در ارتباط',
+  WEBSOCKET_DISCONNECTED: 'اتصال وبسوکت برقرار نیست',
+  UNEXPECTED_ERROR: 'خطای غیر منتظره پیش آمد',
+  TRY_AGAIN: 'لطفا مجددا تلاش کنید',
+  GREETING: 'سلام، موضوع ترجمه جدیدتون چیه ؟',
+  INPUT_PLACEHOLDER: '...متن خود را وارد نمایید',
+  NEW_PAGE_PLACEHOLDER: 'عنوان صفحه ی جدید را وارد نمایید',
+  CREATE_PAGE: 'ایجاد صفحه',
+  TRANSLATE: 'ترجمه',
+  NEW_PAGE: 'ایجاد صفحه جدید +'
+};
 
-            fetchChats();
-            navigate("/translate", {replace: true});
-          },100);
-        } else {
-          throw new Error('Failed to delete page');
-        }
-      } 
-      catch (error) {
-        Swal.fire({
-          toast: true,
-          position: 'top-end',
-          icon: 'error',
-          title: 'خطا در حذف صفحه',
-          text: 'لطفا مجددا تلاش کنید',
-          timer: 3000,
-          timerProgressBar: true,
-          showConfirmButton: false,
-          customClass: {
-            title: 'swal-persian',
-            content: 'swal-persian',
-            popup: 'swal-persian'
-          }
-        });
-        console.log(error);
-      }
-      
-    }
+const ANIMATION_CONFIG = {
+  PRELOAD_DELAY: 500,
+  SCROLL_DELAY: 250,
+  SCROLL_TIMEOUT: 300,
+  PAGE_MAKER_TIMEOUT: 1000,
+  NAVIGATION_DELAY: 300,
+  OPACITY_ANIMATION_DELAY: 1000,
+  OPACITY_STEP_INTERVAL: 100
+};
+
+const UI_CONFIG = {
+  TEXTAREA_MIN_HEIGHT: 50,
+  TEXTAREA_MAX_HEIGHT: 260,
+  SCROLL_THRESHOLD: 100,
+  MOBILE_BREAKPOINT: 768,
+  RECONNECT_DELAY: 5000,
+  MINIMUM_TITLE_LENGTH: 4
+};
+
+const PLACEHOLDER_SENTENCES = [
+  "ترجمه ی کتاب بوف کور",
+  "ضرب المثل های کهن پارسی",
+  "رمان های پر فروش جهان"
+];
+
+const TYPING_EFFECT_SPEEDS = {
+  TYPING: 150,
+  DELETING: 50,
+  PAUSE_DURATION: 2000
+};
+
+// Helper Components
+const RecentChatItem = ({ 
+  name, 
+  lastMessage, 
+  timestamp, 
+  onClick, 
+  id, 
+  selectedChat, 
+  setSelectedChat, 
+  fetchChats, 
+  setSourceLanguage, 
+  setTargetLanguage 
+}) => {
+  const isSelected = useMemo(() => (selectedChat?.id || 0) === id, [selectedChat?.id, id]);
+
+  const handleDeleteClick = useCallback(() => {
+    deletePage(id, setSelectedChat, fetchChats, setSourceLanguage, setTargetLanguage);
+  }, [id, setSelectedChat, fetchChats, setSourceLanguage, setTargetLanguage]);
+
+  return (
+    <div className="rci-parent">
+      <div 
+        className={`recent-chat-item ${isSelected ? 'selected' : ''}`} 
+        onClick={onClick}
+      >
+        <div className="topBar">
+          <div className="chatName">{name}</div>
+        </div>
+        <div className="buttBar">
+          <div className="chatTime">{timestamp}</div>
+          <div className="chatLang" dir="auto">{lastMessage}</div>
+        </div>
+      </div>
+      <button className="delete-page">
+        <FontAwesomeIcon icon={faTrash} onClick={handleDeleteClick} />
+      </button>
+    </div>
+  );
+};
+
+// Helper Functions
+const deletePage = async (id, setSelectedChat, fetchChats, setSourceLanguage, setTargetLanguage) => {
+  const result = await Swal.fire({
+    ...SWAL_CONFIGS.confirmation,
+    title: MESSAGES.DELETE_CONFIRM_TITLE,
+    text: MESSAGES.DELETE_CONFIRM_TEXT,
+    confirmButtonText: MESSAGES.DELETE_CONFIRM_BUTTON
   });
+
+  if (!result.isConfirmed) return;
+
+  try {
+    const response = await fetchWithAuth(
+      `${import.meta.env.VITE_API_URL}/translate/pages/${id}/`,
+      { method: 'DELETE' }
+    );
+
+    if (response.ok) {
+      Swal.fire({
+        ...SWAL_CONFIGS.success,
+        title: MESSAGES.DELETE_SUCCESS
+      });
+
+      setSelectedChat(null);
+      setSourceLanguage(null);
+      setTargetLanguage(null);
+
+      setTimeout(() => {
+        fetchChats();
+        navigate("/translate", { replace: true });
+      }, 100);
+    } else {
+      throw new Error('Failed to delete page');
+    }
+  } catch (error) {
+    console.error('Delete error:', error);
+    Swal.fire({
+      ...SWAL_CONFIGS.error,
+      title: MESSAGES.DELETE_ERROR,
+      text: MESSAGES.TRY_AGAIN
+    });
+  }
 };
 
 const Translate = () => {
+  // State Management
   const [wsStatus, setWsStatus] = useState(WS_STATES.DISCONNECTED);
-  const wsRef = useRef(null);
   const [messages, setMessages] = useState([]);
   const [isLoading, setIsLoading] = useState(false);
   const [error, setError] = useState(null);
@@ -156,55 +238,484 @@ const Translate = () => {
   const [pendingId, setPendingId] = useState(null);
   const [recentChatsOpacity, setRecentChatsOpacity] = useState(100);
   const [urlLoading, setUrlLoading] = useState(false);
+  const [isPageMakerDisabled, setIsPageMakerDisabled] = useState(false);
+  const [pendingScroll, setPendingScroll] = useState(false);
+  const [lastUpdatedMessage, setLastUpdatedMessage] = useState(null);
+  const [windowWidth, setWindowWidth] = useState(window.innerWidth);
+
+  // Typing Effect State
+  const [placeholderText, setPlaceholderText] = useState(PLACEHOLDER_SENTENCES[0]);
+  const [sentenceIndex, setSentenceIndex] = useState(0);
+  const [isDeleting, setIsDeleting] = useState(false);
+
+  // Refs
+  const wsRef = useRef(null);
   const chatContainerRef = useRef(null);
   const sideMenuRef = useRef(null);
   const pageMakerButton = useRef(null);
-  const [isPageMakerDisabled, setIsPageMakerDisabled] = useState(false);
+  const textAreaRef = useRef(null);
+
+  // Router
   const navigate = useNavigate();
   const { pageId } = useParams();
-  const [pendingScroll, setPendingScroll] = useState(false);
-  const [lastUpdatedMessage, setLastUpdatedMessage] = useState(null);
-  const textAreaRef = useRef(null);
-  const [windowWidth, setWindowWidth] = useState(window.innerWidth);
 
-  const sentences = [
-    "ترجمه ی کتاب بوف کور",
-    "ضرب المثل های کهن پارسی",
-    "رمان های پر فروش جهان"
-  ];
-  const [placeholderText, setPlaceholderText] = useState(sentences[0]);
-  const [sentenceIndex, setSentenceIndex] = useState(0);
-  const [charIndex, setCharIndex] = useState(0);
-  const [isDeleting, setIsDeleting] = useState(false);
+  // Computed Values
+  const isTypingEffectEnabled = useMemo(() => 
+    import.meta.env.VITE_ENABLE_TYPING_EFFECT === 'true', 
+    []
+  );
 
-  useEffect(() => {
-    if (import.meta.env.VITE_ENABLE_TYPING_EFFECT !== 'true' || selectedChat !== null) {
-      // setPlaceholderText()
+  const isMobileMenuLeft = useMemo(() => 
+    import.meta.env.VITE_MOBILE_MENU_SIDE_LEFT === 'true', 
+    []
+  );
+
+  const isDesktop = useMemo(() => windowWidth >= UI_CONFIG.MOBILE_BREAKPOINT, [windowWidth]);
+
+  const displayPlaceholder = useMemo(() => {
+    if (selectedChat !== null) return MESSAGES.INPUT_PLACEHOLDER;
+    return isTypingEffectEnabled ? placeholderText : MESSAGES.NEW_PAGE_PLACEHOLDER;
+  }, [selectedChat, isTypingEffectEnabled, placeholderText]);
+
+  // WebSocket Management
+  const connectWebSocket = useCallback(() => {
+    const accessToken = sessionStorage.getItem('access_token') || localStorage.getItem('access_token');
+
+    if (!accessToken) {
+      console.error('No access token found');
       return;
     }
-    // console.log(import.meta.env.VITE_ENABLE_TYPING_EFFECT);
-    const typingSpeed = isDeleting ? 50 : 150;
-    const currentSentence = sentences[sentenceIndex];
 
-    const timeout = setTimeout(() => {
-      if (isDeleting) {
-        setPlaceholderText(prev => prev.slice(0, -1));
-        if (placeholderText === '') {
-          setIsDeleting(false);
-          setSentenceIndex((prev) => (prev + 1) % sentences.length);
-        }
-      } else {
-        if (placeholderText.length < currentSentence.length) {
-          setPlaceholderText(currentSentence.slice(0, placeholderText.length + 1));
-        } else {
-          setTimeout(() => setIsDeleting(true), 2000);
-        }
+    setWsStatus(WS_STATES.CONNECTING);
+    const ws = new WebSocket(`${import.meta.env.VITE_WS_API}?token=${accessToken}`);
+
+    ws.onopen = () => {
+      console.log('Connected to WebSocket');
+      setWsStatus(WS_STATES.CONNECTED);
+    };
+
+    ws.onclose = () => {
+      console.log('Disconnected from WebSocket');
+      setWsStatus(WS_STATES.DISCONNECTED);
+      setTimeout(connectWebSocket, UI_CONFIG.RECONNECT_DELAY);
+    };
+
+    ws.onerror = (error) => {
+      console.error('WebSocket error:', error);
+      setWsStatus(WS_STATES.DISCONNECTED);
+    };
+
+    wsRef.current = ws;
+  }, []);
+
+  // API Functions
+  const fetchLanguages = useCallback(async () => {
+    try {
+      const response = await fetchWithAuth(`${import.meta.env.VITE_API_URL}/translate/languages/`, {});
+      
+      if (response.status === 401) {
+        window.location.href = '/login';
+        return;
       }
-    }, typingSpeed);
+      
+      const data = await response.json();
+      setLanguages(data);
+    } catch (error) {
+      console.error('Error fetching languages:', error);
+    }
+  }, []);
 
-    return () => clearTimeout(timeout);
-  }, [placeholderText, isDeleting, sentenceIndex, selectedChat]);
+  const fetchChats = useCallback(async () => {
+    try {
+      const response = await fetchWithAuth(`${import.meta.env.VITE_API_URL}/translate/pages/`, {});
+      const data = await response.json();
+      
+      const transformedChats = data
+        .map(chat => {
+          const fromLanguage = languages.find(lang => lang.id === chat.from_language)?.name || 'Unknown';
+          const toLanguage = languages.find(lang => lang.id === chat.to_language)?.name || 'Unknown';
 
+          return {
+            id: chat.id,
+            chat_id: chat.id,
+            name: chat.title,
+            timestamp: moment(chat.created_at || 0).locale('fa').format('jD jMMMM jYYYY - HH:mm'),
+            lastMessage: `${fromLanguage} to ${toLanguage}`,
+            fromLanguage: chat.from_language,
+            toLanguage: chat.to_language
+          };
+        })
+        .sort((a, b) => b.id - a.id);
+      
+      setRecentChats(transformedChats);
+    } catch (error) {
+      console.error('Error fetching chats:', error);
+    }
+  }, [languages]);
+
+  const fetchChatMessages = useCallback(async (pageId) => {
+    setIsLoading(true);
+    setError(null);
+    
+    try {
+      const response = await fetchWithAuth(`${import.meta.env.VITE_API_URL}/translate/pages/${pageId}/items/`, {});
+      const data = await response.json();
+      
+      if (response.ok) {
+        const transformedData = transformTranslationResponse(data);
+        console.log(transformedData);
+        const displayMessages = formatMessagesForDisplay(transformedData);
+        const sortedMessages = displayMessages.sort((a, b) => a.id - b.id);
+        setMessages(sortedMessages);
+      } else {
+        setError('Failed to load translations');
+      }
+    } catch (err) {
+      setError('Error fetching translations');
+      console.error('Error:', err);
+    } finally {
+      setIsLoading(false);
+    }
+  }, []);
+
+  // Message Management
+  const requestTranslation = useCallback(async (text, type) => {
+    try {
+      if (wsRef.current && wsRef.current.readyState === WebSocket.OPEN) {
+        let message = {};
+        
+        if (type === MESSAGE_TYPES.RETRANSLATE) {
+          message = {
+            type: MESSAGE_TYPES.RETRANSLATE,
+            translate_item_id: text
+          };
+        } else {
+          message = {
+            type: MESSAGE_TYPES.CREATE,
+            input_text: text,
+            page_id: selectedChat?.id
+          };
+        }
+        
+        wsRef.current.send(JSON.stringify(message));
+        return true;
+      } else {
+        Swal.fire({
+          ...SWAL_CONFIGS.error,
+          title: MESSAGES.CONNECTION_ERROR,
+          text: MESSAGES.WEBSOCKET_DISCONNECTED
+        });
+        throw new Error('WebSocket connection not available');
+      }
+    } catch (error) {
+      console.error('Translation request error:', error);
+      Swal.fire({
+        ...SWAL_CONFIGS.error,
+        title: MESSAGES.CONNECTION_ERROR,
+        text: MESSAGES.UNEXPECTED_ERROR
+      });
+    }
+  }, [selectedChat?.id]);
+
+  const updateNewMessage = useCallback((data) => {
+    if (!data) return;
+
+    if (data.status === MESSAGE_STATUS.SUCCESS) {
+      setMessages(prevMessages => prevMessages.map(msg => 
+        msg.id === data.id * 2 ? {
+          ...msg,
+          message: data.output_text,
+          status: MESSAGE_STATUS.SUCCESS
+        } : msg
+      ));
+      return;
+    }
+
+    if (data.status === MESSAGE_STATUS.PENDING) {
+      if (lastUpdatedMessage === data.id) return;
+
+      setMessages(prevMessages => {
+        const newId = data.id * 2;
+        
+        if (prevMessages.some(m => m.id === newId || m.id === newId - 1)) {
+          return prevMessages;
+        }
+
+        setTimeout(() => {
+          scrollToBottom();
+        }, ANIMATION_CONFIG.SCROLL_TIMEOUT);
+
+        return [
+          ...prevMessages,
+          {
+            id: newId - 1,
+            sender: SENDER_TYPES.YOU,
+            message: data.input_text
+          },
+          {
+            id: newId,
+            sender: SENDER_TYPES.ASSISTANT,
+            message: MESSAGES.TRANSLATING,
+            status: MESSAGE_STATUS.PENDING
+          }
+        ];
+      });
+
+      setLastUpdatedMessage(data.id);
+      console.log("Added messages with IDs:", (data.id * 2 - 1), "and", (data.id * 2));
+    }
+  }, [lastUpdatedMessage]);
+
+  // UI Helper Functions
+  const scrollToBottom = useCallback(() => {
+    if (chatContainerRef.current) {
+      const lastChild = chatContainerRef.current.lastElementChild;
+      if (lastChild) {
+        lastChild.scrollIntoView({ block: "end", behavior: "instant" });
+      }
+    }
+  }, []);
+
+  const isNearBottom = useCallback(() => {
+    if (chatContainerRef.current) {
+      const { scrollTop, scrollHeight, clientHeight } = chatContainerRef.current;
+      return scrollHeight - scrollTop - clientHeight < UI_CONFIG.SCROLL_THRESHOLD;
+    }
+    return false;
+  }, []);
+
+  const showAlert = useCallback((config) => {
+    return Swal.fire(config);
+  }, []);
+
+  // Event Handlers
+  const handleChatClick = useCallback((chat) => {
+    setSelectedChat(chat);
+    const from = languages.find((item) => item.id === chat.fromLanguage);
+    const to = languages.find((item) => item.id === chat.toLanguage);
+
+    setSourceLanguage(from);
+    setTargetLanguage(to);
+    fetchChatMessages(chat.chat_id);
+    navigate(`/translate/page/${chat.id}`);
+    setPendingScroll(true);
+  }, [languages, fetchChatMessages, navigate]);
+
+  const makeNewPage = useCallback(() => {
+    setSourceLanguage(null);
+    setTargetLanguage(null);
+    setSelectedChat(null);
+    navigate("/translate", { replace: true });
+  }, [navigate]);
+
+  const handleLanguageSelect = useCallback(({ source, target }) => {
+    setSourceLanguage(source);
+    setTargetLanguage(target);
+  }, []);
+
+  const handleLanguageSwap = useCallback(() => {
+    if (sourceLanguage && targetLanguage) {
+      const temp = sourceLanguage;
+      setSourceLanguage(targetLanguage);
+      setTargetLanguage(temp);
+    }
+  }, [sourceLanguage, targetLanguage]);
+
+  const handleSendMessage = useCallback(async () => {
+    if (!inputMessage.trim()) return;
+
+    const mess = inputMessage.trim();
+    setInputMessage('');
+    
+    if (mess.length < 1) return;
+
+    const lastMessageId = messages.length > 0 
+      ? Math.ceil(Math.max(...messages.map(m => m.id)) / 2)
+      : 0;
+    const newMessageId = lastMessageId + 1;
+    
+    setTimeout(() => {
+      scrollToBottom();
+      setInputMessage('');
+    }, ANIMATION_CONFIG.SCROLL_DELAY);
+    
+    await requestTranslation(mess, MESSAGE_TYPES.CREATE);
+  }, [inputMessage, messages, scrollToBottom, requestTranslation]);
+
+  const handleNewPage = useCallback(async () => {
+    if (!sourceLanguage || !targetLanguage) {
+      showAlert({
+        ...SWAL_CONFIGS.error,
+        title: MESSAGES.LANGUAGE_UNDEFINED,
+        text: MESSAGES.LANGUAGE_SELECT_PROMPT
+      });
+      return;
+    }
+
+    if (!inputMessage || inputMessage.length < UI_CONFIG.MINIMUM_TITLE_LENGTH) {
+      showAlert({
+        ...SWAL_CONFIGS.error,
+        title: MESSAGES.INVALID_TITLE,
+        text: MESSAGES.TITLE_LENGTH_ERROR
+      });
+      return;
+    }
+
+    setIsPageMakerDisabled(true);
+    setTimeout(() => {
+      setIsPageMakerDisabled(false);
+    }, ANIMATION_CONFIG.PAGE_MAKER_TIMEOUT);
+
+    try {
+      const response = await fetchWithAuth(`${import.meta.env.VITE_API_URL}/translate/pages/`, {
+        method: 'POST',
+        body: JSON.stringify({
+          title: inputMessage,
+          from_language: sourceLanguage.id,
+          to_language: targetLanguage.id
+        })
+      });
+
+      if (response.status === 201) {
+        const data = await response.json();
+        console.log("Response data:", data);
+        
+        const temp = {
+          id: data.id,
+          chat_id: data.id,
+          name: data.title,
+          timestamp: data.timestamp,
+          lastMessage: `${sourceLanguage.name} to ${targetLanguage.name}`
+        };
+        
+        setSelectedChat(temp);
+        setInputMessage('');
+        console.log("Current chat set to:", data.id);
+        setMessages([]);
+        
+        setTimeout(() => {
+          navigate(`/translate/page/${data.id}`);
+        }, ANIMATION_CONFIG.NAVIGATION_DELAY);
+        
+        showAlert({
+          ...SWAL_CONFIGS.success,
+          title: MESSAGES.PAGE_CREATE_SUCCESS
+        });
+      } else {
+        throw new Error('Failed to create new page');
+      }
+    } catch (error) {
+      console.error('New page error:', error);
+      showAlert({
+        ...SWAL_CONFIGS.error,
+        title: MESSAGES.PAGE_CREATE_ERROR,
+        text: MESSAGES.TRY_AGAIN
+      });
+    }
+    
+    await fetchChats();
+  }, [sourceLanguage, targetLanguage, inputMessage, showAlert, navigate, fetchChats]);
+
+  const handleKeyPress = useCallback((e) => {
+    if (e.key === 'Enter' && !e.shiftKey) {
+      if (selectedChat == null) {
+        handleNewPage();
+      } else {
+        handleSendMessage();
+      }
+    }
+  }, [selectedChat, handleNewPage, handleSendMessage]);
+
+  const handleMessageDelete = useCallback((messageId, sender) => {
+    setMessages(prevMessages => {
+      return prevMessages.map(msg => {
+        if (sender === SENDER_TYPES.ASSISTANT && (msg.id === messageId || msg.id === messageId - 1)) {
+          return { ...msg, status: MESSAGE_STATUS.DELETED };
+        } else if (sender !== SENDER_TYPES.ASSISTANT && (msg.id === messageId || msg.id === messageId + 1)) {
+          return { ...msg, status: MESSAGE_STATUS.DELETED };
+        }
+        return msg;
+      });
+    });
+  }, []);
+
+  const handlePendingMessage = useCallback((messageId) => {
+    setMessages(prevMessages => {
+      return prevMessages.map(msg => {
+        if (msg.id === messageId) {
+          return { ...msg, status: MESSAGE_STATUS.PENDING };
+        }
+        return msg;
+      });
+    });
+  }, []);
+
+  const handleCollapseClick = useCallback(() => {
+    setIsMenuCollapsed(!isMenuCollapsed);
+    if (!isMenuCollapsed) {
+      setRecentChatsOpacity(0);
+      setTimeout(() => {
+        let step = 1;
+        const interval = setInterval(() => {
+          if (step < 10) {
+            setRecentChatsOpacity((prev) => prev + 20);
+            step++;
+          } else {
+            clearInterval(interval);
+          }
+        }, ANIMATION_CONFIG.OPACITY_STEP_INTERVAL);
+      }, ANIMATION_CONFIG.OPACITY_ANIMATION_DELAY);
+    }
+  }, [isMenuCollapsed]);
+
+  const handleMobileMenuClick = useCallback(() => {
+    setIsMenuCollapsed(!isMenuCollapsed);
+  }, [isMenuCollapsed]);
+
+  const handleClickOutside = useCallback((event) => {
+    if (
+      !isMenuCollapsed && 
+      sideMenuRef.current && 
+      !sideMenuRef.current.contains(event.target) &&
+      !event.target.closest('.mobile-menu-trigger') &&
+      windowWidth <= UI_CONFIG.MOBILE_BREAKPOINT
+    ) {
+      setIsMenuCollapsed(true);
+    }
+  }, [isMenuCollapsed, windowWidth]);
+
+  const handleWebSocketMessage = useCallback((event) => {
+    try {
+      const data = JSON.parse(event.data);
+      console.log('Parsed WebSocket data:', data);
+      updateNewMessage(data);
+    } catch (error) {
+      // Non-JSON messages are ignored
+    }
+  }, [updateNewMessage]);
+
+  const handleResize = useCallback(() => {
+    setWindowWidth(window.innerWidth);
+  }, []);
+
+  const handleTextAreaInput = useCallback(() => {
+    const textarea = textAreaRef.current;
+    if (!textarea) return;
+
+    const val = textarea.scrollHeight - 30;
+    if (val < 77) {
+      textarea.style.minHeight = `${UI_CONFIG.TEXTAREA_MIN_HEIGHT}px`;
+      textarea.classList.remove('scrollable');
+    } else if (val < UI_CONFIG.TEXTAREA_MAX_HEIGHT) {
+      textarea.style.minHeight = `${val}px`;
+      textarea.classList.remove('scrollable');
+    } else {
+      textarea.style.minHeight = `${UI_CONFIG.TEXTAREA_MAX_HEIGHT}px`;
+      textarea.classList.add('scrollable');
+    }
+  }, []);
+
+  // Effects
   useEffect(() => {
     setHasMounted(true);
   }, []);
@@ -215,42 +726,12 @@ const Translate = () => {
     }
   }, [isMenuCollapsed, hasMounted]);
 
-  const isNearBottom = () => {
-    if (chatContainerRef.current) {
-      const { scrollTop, scrollHeight, clientHeight } = chatContainerRef.current;
-      return scrollHeight - scrollTop - clientHeight < 100; // within 100px of bottom
-    }
-    return false;
-  };
-
   useEffect(() => {
-    setTimeout(()=> {
-
+    setTimeout(() => {
       usePreloadImages();
-    },500); // make it easier to load
+    }, ANIMATION_CONFIG.PRELOAD_DELAY);
   }, []);
 
-  // const scrollToBottom = () => {
-  //   if (chatContainerRef.current) {
-  //     chatContainerRef.current.scrollTop = chatContainerRef.current.scrollHeight;
-  //   }
-  // };
-  const scrollToBottom = () => {
-    if (chatContainerRef.current) {
-      const lastChild = chatContainerRef.current.lastElementChild;
-      if (lastChild) {
-        lastChild.scrollIntoView({ block: "end", behavior: "instant" });
-      }
-    }
-  };
-  // const scrollToBottom = () => {
-  //   if (chatContainerRef.current) {
-  //     chatContainerRef.current.scrollTo({
-  //       top: chatContainerRef.current.scrollHeight,
-  //       behavior: 'auto'
-  //     });
-  //   }
-  // };
   useEffect(() => {
     if (urlLoading) {
       setUrlLoading(false);
@@ -260,138 +741,20 @@ const Translate = () => {
       scrollToBottom();
       setPendingScroll(false);
     }
-  }, [messages]);
-
-  const fetchChatMessages = async (pageId) => {
-    setIsLoading(true);
-    setError(null);
-    try {
-      // const accessToken = document.cookie
-      //   .split('; ')
-      //   .find(row => row.startsWith('access_token='))
-      //   ?.split('=')[1];
-
-      // const response = await fetch(`${import.meta.env.VITE_API_URL}/translate/pages/${pageId}/items/`, {
-      //   headers: {
-      //     'Authorization': `Bearer ${accessToken}`
-      //   }
-      // });
-      const response = await fetchWithAuth(`${import.meta.env.VITE_API_URL}/translate/pages/${pageId}/items/`, {});
-      const data = await response.json();
-      
-      if (response.ok) {
-        const transformedData = transformTranslationResponse(data);
-        console.log(transformedData);
-        const displayMessages = formatMessagesForDisplay(transformedData);
-        // Sort messages by ID
-        const sortedMessages = displayMessages.sort((a, b) => a.id - b.id);
-        setMessages(sortedMessages);
-        // setIsLoading(false);
-      } else {
-        setError('Failed to load translations');
-      }
-    } catch (err) {
-      setError('Error fetching translations');
-      console.error('Error:', err);
-    } finally {
-      setIsLoading(false);
-    }
-  };
-
-  const makeNewPage = () => {
-    // setMessages([]);
-    setSourceLanguage(null);
-    setTargetLanguage(null);
-    setSelectedChat(null);
-    navigate("/translate", { replace: true });
-  }
-
-  const handleChatClick = (chat) => {
-    setSelectedChat(chat);
-    const from = languages.find((item) => item.id === chat.fromLanguage);
-    const to = languages.find((item) => item.id === chat.toLanguage);
-
-    setSourceLanguage(from);
-    setTargetLanguage(to);
-    // console.log(chat);
-    fetchChatMessages(chat.chat_id);
-    navigate(`/translate/page/${chat.id}`);
-    setPendingScroll(true);
-  };
-
-  const fetchLanguages = async () => {
-    try {
-      // const accessToken = document.cookie
-      //   .split('; ')
-      //   .find(row => row.startsWith('access_token='))
-      //   ?.split('=')[1];
-
-      // const response = await fetch(`${import.meta.env.VITE_API_URL}/translate/languages/`, {
-      //   headers: {
-      //     'Authorization': `Bearer ${accessToken}`
-      //   }
-      // });
-      const response = await fetchWithAuth(`${import.meta.env.VITE_API_URL}/translate/languages/`, {});
-      if (response.status === 401) {
-        window.location.href = '/login';
-        return;
-      }
-      const data = await response.json();
-      setLanguages(data);
-    } catch (error) {
-      console.error('Error fetching languages:', error);
-    }
-  };
+  }, [messages, urlLoading, pendingScroll, scrollToBottom]);
 
   useEffect(() => {
     fetchLanguages();
-  }, []);
-
-  const fetchChats = async () => {
-    try {
-      // const accessToken = document.cookie
-      //   .split('; ')
-      //   .find(row => row.startsWith('access_token='))
-      //   ?.split('=')[1];
-
-      // const response = await fetch(`${import.meta.env.VITE_API_URL}/translate/pages/`, {
-      //   headers: {
-      //     'Authorization': `Bearer ${accessToken}`
-      //   }
-      // });
-      const response = await fetchWithAuth(`${import.meta.env.VITE_API_URL}/translate/pages/`, {});
-      const data = await response.json();
-      
-      // Transform the data to match our component's format
-      const transformedChats = data
-        .map(chat => {
-          const fromLanguage = languages.find(lang => lang.id === chat.from_language)?.name || 'Unknown';
-          const toLanguage = languages.find(lang => lang.id === chat.to_language)?.name || 'Unknown';
-          // console.log("time "+chat.created_at+moment(chat.created_at || 0).locale('fa')
-          // .format('jD jMMMM - [ساعت] HH:mm'))
-
-          return {
-            id: chat.id,
-            chat_id: chat.id,
-            name: chat.title,
-            timestamp: moment(chat.created_at || 0).locale('fa')
-            .format('jD jMMMM jYYYY - HH:mm'),
-            // timestamp: formatDate(chat.created_at),
-            lastMessage: `${fromLanguage} to ${toLanguage}`,
-            fromLanguage: chat.from_language,
-            toLanguage: chat.to_language
-          };
-        })
-        .sort((a, b) => b.id - a.id); // Sort in descending order (newest first)
-      
-      setRecentChats(transformedChats);
-    } catch (error) {
-      console.error('Error fetching chats:', error);
-    }
-  };
+  }, [fetchLanguages]);
 
   useEffect(() => {
-    let isActive = true; // For cleanup
+    if (languages.length > 0) {
+      fetchChats();
+    }
+  }, [languages, fetchChats]);
+
+  useEffect(() => {
+    let isActive = true;
 
     if (pageId && recentChats.length > 0 && !urlLoading) {
       const targetChat = recentChats.find(chat => chat.id === parseInt(pageId));
@@ -407,154 +770,9 @@ const Translate = () => {
     return () => {
       isActive = false;
     };
-  }, [pageId, recentChats]);
-
-  // useEffect(() => {
-  //   if (urlLoading && messages.length > 0) {
-  //     setUrlLoading(false);
-  //   }
-  // }, [messages]);
+  }, [pageId, recentChats, urlLoading, handleChatClick, navigate]);
 
   useEffect(() => {
-
-    // Only fetch chats if we have languages loaded
-    if (languages.length > 0) {
-      fetchChats();
-    }
-  }, [languages]); 
-
-  const formatDate = (dateString) => {
-    const date = new Date(dateString);
-    const now = new Date();
-    const yesterday = new Date(now);
-    yesterday.setDate(yesterday.getDate() - 1);
-    
-    const isToday = date.toDateString() === now.toDateString();
-    const isYesterday = date.toDateString() === yesterday.toDateString();
-    
-    const hours = date.getHours().toString().padStart(2, '0');
-    const minutes = date.getMinutes().toString().padStart(2, '0');
-    const time = `${hours}:${minutes}`;
-    
-    if (isToday) {
-      return `Today, ${time}`;
-    } else if (isYesterday) {
-      return `Yesterday, ${time}`;
-    } else {
-      const months = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
-      const day = date.getDate();
-      const month = months[date.getMonth()];
-      
-      // Add ordinal suffix
-      const ordinal = (d) => {
-        if (d > 3 && d < 21) return 'th';
-        switch (d % 10) {
-          case 1: return 'st';
-          case 2: return 'nd';
-          case 3: return 'rd';
-          default: return 'th';
-        }
-      };
-      
-      return `${month} ${day}${ordinal(day)}, ${time}`;
-    }
-  };
-
-  const requestTranslation = async (text, type) => {
-    try {
-      if (wsRef.current && wsRef.current.readyState === WebSocket.OPEN) {
-        let message = {};
-        if (type=="retranslate") {
-          message = {
-            type: "retranslate",
-            translate_item_id: text
-          };
-        } else {
-
-            message = {
-            type: "create",
-            input_text: text,
-            page_id: selectedChat?.id
-          };
-        }
-        wsRef.current.send(JSON.stringify(message));
-        return true;
-        // alert("sent");
-      } else {
-        Swal.fire({
-          toast: true,
-          position: 'top-end',
-          icon: 'error',
-          title: 'خطا در ارتباط',
-          text: 'اتصال وبسوکت برقرار نیست',
-          timer: 3000,
-          timerProgressBar: true,
-          showConfirmButton: false,
-          customClass: {
-            title: 'swal-persian',
-            content: 'swal-persian',
-            popup: 'swal-persian'
-          }
-        });
-        throw new Error('WebSocket connection not available');
-      }
-    } catch (error) {
-      // setError('Failed to send translation request');
-      console.error('Translation request error:', error);
-      Swal.fire({
-        toast: true,
-        position: 'top-end',
-        icon: 'error',
-        title: 'خطا',
-        text: 'خطای غیر منتظره پیش آمد',
-        timer: 3000,
-        timerProgressBar: true,
-        showConfirmButton: false,
-        customClass: {
-          title: 'swal-persian',
-          content: 'swal-persian',
-          popup: 'swal-persian'
-        }
-      });
-    }
-  };
-
-  useEffect(() => {
-    const connectWebSocket = () => {
-      // const accessToken = document.cookie
-      //   .split('; ')
-      //   .find(row => row.startsWith('access_token='))
-      //   ?.split('=')[1];
-      let accessToken = sessionStorage.getItem('access_token') || localStorage.getItem('access_token');
-
-      if (!accessToken) {
-        console.error('No access token found');
-        return;
-      }
-
-      setWsStatus(WS_STATES.CONNECTING);
-      const ws = new WebSocket(`${import.meta.env.VITE_WS_API}?token=${accessToken}`);
-
-      ws.onopen = () => {
-        console.log('Connected to WebSocket');
-        setWsStatus(WS_STATES.CONNECTED);
-      };
-
-      ws.onclose = () => {
-        console.log('Disconnected from WebSocket');
-        setWsStatus(WS_STATES.DISCONNECTED);
-        // Attempt to reconnect after 5 seconds
-        setTimeout(connectWebSocket, 5000);
-      };
-
-      ws.onerror = (error) => {
-        console.error('WebSocket error:', error);
-        setWsStatus(WS_STATES.DISCONNECTED);
-      };
-
-      wsRef.current = ws;
-    };
-
     connectWebSocket();
 
     return () => {
@@ -562,76 +780,9 @@ const Translate = () => {
         wsRef.current.close();
       }
     };
-  }, []); // Empty dependency array means this effect runs once on mount
-
-  
-
-  const updateNewMessage = (data) => {
-    if (!data) return;
-
-    if (data.status === "SUCCESS") {
-      setMessages(prevMessages => prevMessages.map(msg => 
-        msg.id === data.id * 2 ? {
-          ...msg,
-          message: data.output_text,
-          status: 'SUCCESS'
-        } : msg
-      ));
-      return;
-    }
-
-    if (data.status === "PENDING") {
-      // Check if we've already processed this message
-      if (lastUpdatedMessage === data.id) {
-        return;
-      }
-
-      setMessages(prevMessages => {
-        const newId = data.id * 2;
-        
-        // Check if either message already exists
-        if (prevMessages.some(m => m.id === newId || m.id === newId - 1)) {
-          return prevMessages;
-        }
-
-        // Schedule scroll after adding messages
-        setTimeout(() => {
-          scrollToBottom();
-        }, 300);
-
-        return [
-          ...prevMessages,
-          {
-            id: newId - 1,
-            sender: 'you',
-            message: data.input_text
-          },
-          {
-            id: newId,
-            sender: 'Assistant',
-            message: "در حال ترجمه",
-            status: "PENDING"
-          }
-        ];
-      });
-
-      setLastUpdatedMessage(data.id);
-      console.log("Added messages with IDs:", (data.id * 2 - 1), "and", (data.id * 2));
-    }
-  };
+  }, [connectWebSocket]);
 
   useEffect(() => {
-    const handleWebSocketMessage = (event) => {
-      // console.log('WebSocket message received:', event.data);
-      try {
-        const data = JSON.parse(event.data);
-        console.log('Parsed WebSocket data:', data);
-        updateNewMessage(data);
-      } catch (error) {
-        // console.log('Raw WebSocket message (not JSON):', event.data);
-      }
-    };
-
     if (wsRef.current) {
       wsRef.current.addEventListener('message', handleWebSocketMessage);
     }
@@ -641,280 +792,80 @@ const Translate = () => {
         wsRef.current.removeEventListener('message', handleWebSocketMessage);
       }
     };
-  }, [wsRef.current]);
-
-  const handleSendMessage = async () => {
-    if (inputMessage.trim()) {
-      const mess = inputMessage.trim();
-      setInputMessage('');
-      if (mess.length < 1) {
-        return;
-      }
-      const lastMessageId = messages.length > 0 
-      ? Math.ceil(Math.max(...messages.map(m => m.id)) / 2)
-      : 0;
-      const newMessageId = lastMessageId + 1;
-      
-      // setMessages([
-      //   ...messages,
-      //   {
-      //     id: newMessageId * 2 - 1, // Consistent with TranslationAdapter scheme
-      //     sender: 'you',
-      //     message: mess
-      //   },
-      // ]);
-      setTimeout(()=>{
-        scrollToBottom();
-        setInputMessage('');
-      }, 250);
-      await requestTranslation(mess, "create");
-
-      // fetchChats()
-    }
-  };
-
-  const handleKeyPress = (e) => {
-    if (e.key === 'Enter' && !e.shiftKey) {
-      if( selectedChat == null ) {
-        handleNewPage();
-      } else {
-        handleSendMessage();
-      }
-    } 
-  };
+  }, [wsRef.current, handleWebSocketMessage]);
 
   useEffect(() => {
-    if(inputMessage === "" && textAreaRef.current) {
-      textAreaRef.current.style.minHeight = "50px";
+    if (inputMessage === "" && textAreaRef.current) {
+      textAreaRef.current.style.minHeight = `${UI_CONFIG.TEXTAREA_MIN_HEIGHT}px`;
     }
   }, [inputMessage]);
 
-  const handleLanguageSelect = ({ source, target }) => {
-    setSourceLanguage(source);
-    setTargetLanguage(target);
-  };
-
-  const handleLanguageSwap = () => {
-    if (sourceLanguage && targetLanguage) {
-      const temp = sourceLanguage;
-      setSourceLanguage(targetLanguage);
-      setTargetLanguage(temp);
-      // console.log("src: "+sourceLanguage.name + " t: "+targetLanguage.name);
-    }
-  };
-
-  const handleNewPage = async () => {
-    // console.log("ran");
-    if(sourceLanguage == null || targetLanguage == null ) {
-      Swal.fire({
-        toast: true,
-        position: 'top-end',
-        icon: 'error',
-        title: 'زبان نامشخص',
-        text: 'لطفا زبان مبدا و مقصد را انتخاب نمایید!',
-        timer: 3000,
-        timerProgressBar: true,
-        showConfirmButton: false,
-        customClass: {
-          title: 'swal-persian',
-          content: 'swal-persian',
-          popup: 'swal-persian'
-        }
-      });
-      // console.log("nolang");
-    } else if (inputMessage == null || inputMessage.length < 4) {
-      Swal.fire({
-        toast: true,
-        position: 'top-end',
-        icon: 'error',
-        title: 'عنوان نامعتبر',
-        text: 'عنوان شما باید بیش از سه حرف باشد',
-        timer: 3000,
-        timerProgressBar: true,
-        showConfirmButton: false,
-        customClass: {
-          title: 'swal-persian',
-          content: 'swal-persian',
-          popup: 'swal-persian'
-        }
-      });
-    } else {
-      setIsPageMakerDisabled(true);
-      setTimeout(() => {
-        setIsPageMakerDisabled(false);
-      }, 1000);
-      try {
-        // const accessToken = document.cookie
-        //   .split('; ')
-        //   .find(row => row.startsWith('access_token='))
-        //   ?.split('=')[1];
-
-        // const response = await fetch(`${import.meta.env.VITE_API_URL}/translate/pages/`, {
-        //   method: 'POST',
-        //   headers: {
-        //     'Authorization': `Bearer ${accessToken}`,
-        //     'Content-Type': 'application/json'
-        //   },
-        //   body: JSON.stringify({
-        //     title: inputMessage,
-        //     from_language: sourceLanguage.id,
-        //     to_language: targetLanguage.id
-        //   })
-        // });
-        const response = await fetchWithAuth(`${import.meta.env.VITE_API_URL}/translate/pages/`, {
-          method: 'POST',
-          body: JSON.stringify({
-                title: inputMessage,
-                from_language: sourceLanguage.id,
-                to_language: targetLanguage.id
-              })
-        });
-
-        if (response.status === 201) {
-          const data = await response.json();
-          console.log("Response data:", data);
-          const temp = {
-            id: data.id,
-            chat_id: data.id,
-            name: data.title,
-            timestamp: data.timestamp,
-            lastMessage: `${sourceLanguage.name} to ${targetLanguage.name}`
-          };
-          
-          setSelectedChat(temp);
-          setInputMessage('');
-          console.log("Current chat set to:", data.id);
-          setMessages([]);
-          setTimeout(()=>{
-            navigate(`/translate/page/${data.id}`);
-            // window.location.reload();
-          }, 300);
-          Swal.fire({
-            toast: true,
-            position: 'top-end',
-            icon: 'success',
-            title: 'صفحه جدید ایجاد شد',
-            timer: 3000,
-            timerProgressBar: true,
-            showConfirmButton: false,
-            customClass: {
-              title: 'swal-persian',
-              content: 'swal-persian',
-              popup: 'swal-persian'
-            }
-          });
-
-        } else {
-          throw new Error('Failed to create new page');
-        }
-      } catch (error) {
-        Swal.fire({
-          toast: true,
-          position: 'top-end',
-          icon: 'error',
-          title: 'خطا در ایجاد صفحه',
-          text: 'لطفا دوباره تلاش کنید',
-          timer: 3000,
-          timerProgressBar: true,
-          showConfirmButton: false,
-          customClass: {
-            title: 'swal-persian',
-            content: 'swal-persian',
-            popup: 'swal-persian'
-          }
-        });
-      }
-      await fetchChats();
-
-    }
-  }
-
-  const handleMessageDelete = (messageId, sender) => {
-    setMessages(prevMessages => {
-      return prevMessages.map(msg => {
-        if (sender === "Assistant" && (msg.id === messageId || msg.id === messageId - 1)) {
-          return { ...msg, status: "DELETED" };
-        } else if (sender !== "Assistant" && (msg.id === messageId || msg.id === messageId + 1)) {
-          return { ...msg, status: "DELETED" };
-        }
-        return msg;
-      });
-    });
-  };
-
-  const handlePendingMessage = (messageId) => {
-    setMessages(prevMessages => {
-      return prevMessages.map(msg => {
-        if (msg.id === messageId) {
-          return { ...msg, status: "PENDING" };
-        }
-        return msg;
-      });
-    });
-  }
-
   useEffect(() => {
     const textarea = textAreaRef.current;
-    textarea.addEventListener('input', () => {
-      const val = textarea.scrollHeight-30;
-      if (val < 77) {
-        textarea.style.minHeight = `${50}px`;
-        textarea.classList.remove('scrollable');
-      } else if(val < 260) {
-        textarea.style.minHeight = `${val}px`;
-        textarea.classList.remove('scrollable');
-      } else {
-        textarea.style.minHeight = `${260}px`;
-        textarea.classList.add('scrollable');
-      }
-    });
-  }, []);
+    if (!textarea) return;
+
+    textarea.addEventListener('input', handleTextAreaInput);
+    return () => textarea.removeEventListener('input', handleTextAreaInput);
+  }, [handleTextAreaInput]);
 
   useEffect(() => {
-    const handleResize = () => {
-      setWindowWidth(window.innerWidth);
-    };
-    
-    // Check if user is on mobile device (width <= 768px) on first load
-    if (window.innerWidth >= 768) {
+    if (isDesktop) {
       setIsMenuCollapsed(false);
     }
     
     window.addEventListener('resize', handleResize);
     return () => window.removeEventListener('resize', handleResize);
-  }, []);
+  }, [isDesktop, handleResize]);
 
   useEffect(() => {
-    const handleClickOutside = (event) => {
-      if (
-        !isMenuCollapsed && 
-        sideMenuRef.current && 
-        !sideMenuRef.current.contains(event.target) &&
-        !event.target.closest('.mobile-menu-trigger') &&
-        window.innerWidth <= 768
-      ) {
-        setIsMenuCollapsed(true);
-      }
-    };
-
     document.addEventListener('mousedown', handleClickOutside);
-    return () => {
-      document.removeEventListener('mousedown', handleClickOutside);
-    };
-  }, [isMenuCollapsed]);
+    return () => document.removeEventListener('mousedown', handleClickOutside);
+  }, [handleClickOutside]);
+
+  // Typing Effect
+  useEffect(() => {
+    if (!isTypingEffectEnabled || selectedChat !== null) {
+      return;
+    }
+
+    const typingSpeed = isDeleting ? TYPING_EFFECT_SPEEDS.DELETING : TYPING_EFFECT_SPEEDS.TYPING;
+    const currentSentence = PLACEHOLDER_SENTENCES[sentenceIndex];
+
+    const timeout = setTimeout(() => {
+      if (isDeleting) {
+        setPlaceholderText(prev => prev.slice(0, -1));
+        if (placeholderText === '') {
+          setIsDeleting(false);
+          setSentenceIndex((prev) => (prev + 1) % PLACEHOLDER_SENTENCES.length);
+        }
+      } else {
+        if (placeholderText.length < currentSentence.length) {
+          setPlaceholderText(currentSentence.slice(0, placeholderText.length + 1));
+        } else {
+          setTimeout(() => setIsDeleting(true), TYPING_EFFECT_SPEEDS.PAUSE_DURATION);
+        }
+      }
+    }, typingSpeed);
+
+    return () => clearTimeout(timeout);
+  }, [placeholderText, isDeleting, sentenceIndex, selectedChat, isTypingEffectEnabled]);
 
   return (
     <div className="translate-page">
-      <div className={`connection-status ${import.meta.env.VITE_MOBILE_MENU_SIDE_LEFT === 'true' ? 'side_left':'side_right'}`} title={`WebSocket: ${wsStatus}`}>
+      <div 
+        className={`connection-status ${isMobileMenuLeft ? 'side_left' : 'side_right'}`} 
+        title={`WebSocket: ${wsStatus}`}
+      >
         <div className={`status-dot ${wsStatus}`}></div>
       </div>
+      
       <div className="translate-container">
         <div className="chat-section">
           <div className={`chat-messages ${urlLoading ? 'loading-blur' : ''}`} ref={chatContainerRef}>
             {selectedChat === null ? (
               <TranslateSplash />
             ) : isLoading ? (
-              <div>  </div>
+              <div> </div>
             ) : error ? (
               <div>Error: {error}</div>
             ) : (
@@ -933,31 +884,25 @@ const Translate = () => {
                     handlePendingMessage={handlePendingMessage}
                   />
                 ))}
-                {/* {pendingId && (
-                  <MessageCard
-                    key="pending"
-                    message="در حال ترجمه..."
-                    sender="Assistant"
-                    chatId={selectedChat?.chat_id}
-                    messageId="pending"
-                    isLastMessage={true}
-                  />
-                )} */}
               </>
             )}
           </div>
-          <div className={`chat-input ${!selectedChat && !pageId? 'welcome':''}`}>
-            {!selectedChat && !pageId && <div className="welcomer">
-              <img src="/assets/gifs/6.gif" className='bot-think' gif/>
-              <span>سلام، موضوع ترجمه جدیدتون چیه ؟</span>
-            </div>}
-          <textarea
+          
+          <div className={`chat-input ${!selectedChat && !pageId ? 'welcome' : ''}`}>
+            {!selectedChat && !pageId && (
+              <div className="welcomer">
+                <img src="/assets/gifs/6.gif" className='bot-think' />
+                <span>{MESSAGES.GREETING}</span>
+              </div>
+            )}
+            
+            <textarea
               ref={textAreaRef}
               dir="auto"
               value={inputMessage}
               onChange={(e) => setInputMessage(e.target.value)}
               onKeyPress={handleKeyPress}
-              placeholder={selectedChat !== null ? "...متن خود را وارد نمایید" : import.meta.env.VITE_ENABLE_TYPING_EFFECT==='true'?placeholderText:"عنوان صفحه ی جدید را وارد نمایید"}
+              placeholder={displayPlaceholder}
               rows={1}
               className='chat-textarea'
               style={{
@@ -969,67 +914,69 @@ const Translate = () => {
                 border: "1px solid #ddd",
                 borderRadius: "8px",
                 fontSize: "1rem",
-                // fontFamily: "inherit",
                 background: "white"
               }}
             />
+            
             <div className="second-row" dir="ltr">
               <div className="west">
-                  <LanguageSelector 
+                <LanguageSelector 
                   className="languageChanger"
-                    onLanguageSelect={handleLanguageSelect}
-                    initialSource={sourceLanguage}
-                    initialTarget={targetLanguage}
-                    disabled={selectedChat != null}
-                  />
-                {/* </button> */}
+                  onLanguageSelect={handleLanguageSelect}
+                  initialSource={sourceLanguage}
+                  initialTarget={targetLanguage}
+                  disabled={selectedChat != null}
+                />
+                
                 {selectedChat == null && (
-                <button className="fastChange" onClick={handleLanguageSwap} title="تغییر جهت ترجمه">
-                  <FontAwesomeIcon icon={faRotate} />
-                </button>
+                  <button 
+                    className="fastChange" 
+                    onClick={handleLanguageSwap} 
+                    title="تغییر جهت ترجمه"
+                  >
+                    <FontAwesomeIcon icon={faRotate} />
+                  </button>
                 )}
-
               </div>
-              {selectedChat == null &&  
-                <button disabled={isPageMakerDisabled}
-                className="translateButton" onClick={handleNewPage} ref={pageMakerButton}>ایجاد صفحه</button>}
-
-              {selectedChat != null &&
-                <button className="translateButton" onClick={handleSendMessage}>ترجمه</button>            
-              }
+              
+              {selectedChat == null ? (
+                <button 
+                  disabled={isPageMakerDisabled}
+                  className="translateButton" 
+                  onClick={handleNewPage} 
+                  ref={pageMakerButton}
+                >
+                  {MESSAGES.CREATE_PAGE}
+                </button>
+              ) : (
+                <button 
+                  className="translateButton" 
+                  onClick={handleSendMessage}
+                >
+                  {MESSAGES.TRANSLATE}
+                </button>
+              )}
             </div>
           </div>
         </div>
+        
         <div className={`side-menu ${isMenuCollapsed ? 'collapsed' : ''}`}>
-          <button 
-            className="collapse-btn"
-            onClick={() => {
-              setIsMenuCollapsed(!isMenuCollapsed);
-              if (!isMenuCollapsed) {
-                setRecentChatsOpacity(0);
-                setTimeout(() => {
-                  let step = 1;
-                  const interval = setInterval(() => {
-                    if (step < 10) {
-                      setRecentChatsOpacity((prev) => prev + 20);
-                      step++;
-                    } else {
-                      clearInterval(interval);
-                    }
-                  }, 100);
-                }, 1000);
-              }
-            }}
-          >
+          <button className="collapse-btn" onClick={handleCollapseClick}>
             <FontAwesomeIcon icon={isMenuCollapsed ? faBars : faXmark} />
           </button>
-          <button onClick={makeNewPage} className="plus-button "><FontAwesomeIcon icon={faPlus} /></button>
+          
+          <button onClick={makeNewPage} className="plus-button">
+            <FontAwesomeIcon icon={faPlus} />
+          </button>
+          
           <Link to="/dashboard" className="home-link">
-          <button className="profile-button"><img src="https://img.icons8.com/ios-filled/50/000000/user-male-circle.png" alt="" /></button>
-            {/* <button className="home-button"><FontAwesomeIcon icon={faHome} /></button> */}
+            <button className="profile-button">
+              <img src="https://img.icons8.com/ios-filled/50/000000/user-male-circle.png" alt="" />
+            </button>
           </Link>
           
           <hr />
+          
           <div className="recent-chats" style={{ opacity: `${recentChatsOpacity}%` }}>
             {recentChats.map((chat) => (
               <RecentChatItem
@@ -1050,47 +997,69 @@ const Translate = () => {
         </div>
           
         <div className="side-menu-mobile">
-            <Link className="prof-parent" to="/dashboard">
-            
-            <button className={`profile-button ${import.meta.env.VITE_MOBILE_MENU_SIDE_LEFT === 'true' ? 'side_left':'side_right'}
-            ${hasMounted && isMenuCollapsed ? 'menu_closed':''}`} ><img src="https://img.icons8.com/ios-filled/50/000000/user-male-circle.png" alt="" /></button>
-            </Link>
-            <i className="title">{ selectedChat?.name }</i>
-            <button className={`mobile-menu-trigger ${isMenuCollapsed ? 'black':'white'} ${import.meta.env.VITE_MOBILE_MENU_SIDE_LEFT === 'true' ? 'side_left':'side_right'}`} onClick={()=>{setIsMenuCollapsed(!isMenuCollapsed)}}>
-              
-              <FontAwesomeIcon icon={isMenuCollapsed ? faBars : faArrowRight} />
-              
+          <Link className="prof-parent" to="/dashboard">
+            <button 
+              className={`profile-button ${isMobileMenuLeft ? 'side_left' : 'side_right'}
+              ${hasMounted && isMenuCollapsed ? 'menu_closed' : ''}`}
+            >
+              <img src="https://img.icons8.com/ios-filled/50/000000/user-male-circle.png" alt="" />
             </button>
-            <div className={`side-mobile 
-             ${import.meta.env.VITE_MOBILE_MENU_SIDE_LEFT === 'true' ? 'side_left':'side_right'}
-             ${hasMounted && isMenuCollapsed ? 'collapsed':''}
-             ${hasMounted && wasMenuOpen && isMenuCollapsed ? 'animate' : ''}`} ref={sideMenuRef}>
-              <button className="side-new" onClick={()=>{makeNewPage(); setIsMenuCollapsed(true);}}> ایجاد صفحه جدید +</button>
-              {recentChats.map((chat) => (
-                <RecentChatItem
-                  key={chat.id}
-                  name={chat.name}
-                  timestamp={chat.timestamp}
-                  lastMessage={chat.lastMessage}
-                  onClick={() => {handleChatClick(chat);setIsMenuCollapsed(true); }}
-                  id={chat.id}
-                  selectedChat={selectedChat}
-                  setSelectedChat={setSelectedChat}
-                  fetchChats={fetchChats}
-                  setSourceLanguage={setSourceLanguage}
-                  setTargetLanguage={setTargetLanguage}
-                />
-              ))}
-              <div className="gap-filler"></div>
-            </div>
-
+          </Link>
+          
+          <i className="title">{selectedChat?.name}</i>
+          
+          <button 
+            className={`mobile-menu-trigger ${isMenuCollapsed ? 'black' : 'white'} ${isMobileMenuLeft ? 'side_left' : 'side_right'}`} 
+            onClick={handleMobileMenuClick}
+          >
+            <FontAwesomeIcon icon={isMenuCollapsed ? faBars : faArrowRight} />
+          </button>
+          
+          <div 
+            className={`side-mobile 
+             ${isMobileMenuLeft ? 'side_left' : 'side_right'}
+             ${hasMounted && isMenuCollapsed ? 'collapsed' : ''}
+             ${hasMounted && wasMenuOpen && isMenuCollapsed ? 'animate' : ''}`} 
+            ref={sideMenuRef}
+          >
+            <button 
+              className="side-new" 
+              onClick={() => {
+                makeNewPage(); 
+                setIsMenuCollapsed(true);
+              }}
+            >
+              {MESSAGES.NEW_PAGE}
+            </button>
+            
+            {recentChats.map((chat) => (
+              <RecentChatItem
+                key={chat.id}
+                name={chat.name}
+                timestamp={chat.timestamp}
+                lastMessage={chat.lastMessage}
+                onClick={() => {
+                  handleChatClick(chat);
+                  setIsMenuCollapsed(true);
+                }}
+                id={chat.id}
+                selectedChat={selectedChat}
+                setSelectedChat={setSelectedChat}
+                fetchChats={fetchChats}
+                setSourceLanguage={setSourceLanguage}
+                setTargetLanguage={setTargetLanguage}
+              />
+            ))}
+            <div className="gap-filler"></div>
+          </div>
         </div>
-        {!isMenuCollapsed && windowWidth <= 768 && <div className="menu-overlay" onClick={() => setIsMenuCollapsed(true)}></div>}
+        
+        {!isMenuCollapsed && windowWidth <= UI_CONFIG.MOBILE_BREAKPOINT && (
+          <div className="menu-overlay" onClick={() => setIsMenuCollapsed(true)}></div>
+        )}
       </div>
     </div>
   );
 };
-
-
 
 export default Translate;

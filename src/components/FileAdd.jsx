@@ -53,6 +53,7 @@ const FileAdd = () => {
 	const [file, setFile] = useState(null);
 	const [fileName, setFileName] = useState(null);
 	const [isSubmitting, setIsSubmitting] = useState(false);
+	const [isSubmitted, setIsSubmitted] = useState(false);
     const navigate = useNavigate();
 
 	const fetchLanguages = useCallback(async () => {
@@ -116,6 +117,9 @@ const FileAdd = () => {
 
 			const accessToken = sessionStorage.getItem("access_token") || localStorage.getItem("access_token");
 
+			// Use proxy path for API requests to avoid CORS issues
+			const proxyUrl = `${import.meta.env.VITE_API_URL || 'http://localhost:8000'}/translate/files/`.replace(import.meta.env.VITE_API_URL || 'http://localhost:8000', '/api');
+
 			const response = await fetch(
 				`${import.meta.env.VITE_API_URL}/translate/files/`,
 				{
@@ -128,12 +132,17 @@ const FileAdd = () => {
 			);
 
 			if (!response.ok) {
-				throw new Error(`HTTP error! status: ${response.status}`);
+				if (response.status === 400) {
+					throw new Error('مشکلی در درخواست یا فایل شما وجود دارد. لطفاً اطلاعات را بررسی کنید.');
+				} else {
+					throw new Error(`HTTP error! status: ${response.status}`);
+				}
 			}
 
 			const data = await response.json();
 			console.log('Translation request successful:', data);
 			showSuccessMessage();
+			setIsSubmitted(true);
 		} catch (error) {
 			console.error('Translation request failed:', error);
 			showErrorMessage(error);
@@ -251,9 +260,9 @@ const FileAdd = () => {
 				<button 
 					onClick={submitTranslationRequest} 
 					className="translateRequest" 
-					disabled={!isFormValid || isSubmitting}
+					disabled={!isFormValid || isSubmitting || isSubmitted}
 				>
-					{isSubmitting ? 'در حال ارسال...' : 'درخواست ترجمه'}
+					{isSubmitting ? 'در حال ارسال...' : isSubmitted ? 'درخواست ارسال شد' : 'درخواست ترجمه'}
 				</button>
 			</div>
 		</div>

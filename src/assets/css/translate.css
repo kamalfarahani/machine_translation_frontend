@@ -604,6 +604,8 @@ body {
   height: 10px;
   border-radius: 50%;
   transition: background-color 0.3s ease;
+  position: relative;
+  animation: blink 1s infinite;
 }
 
 .status-dot.connecting {
@@ -616,6 +618,18 @@ body {
 
 .status-dot.disconnected {
   background-color: #ff4444; /* Red */
+}
+
+@keyframes blink {
+  0% {
+    opacity: 1;
+  }
+  50% {
+    opacity: 0;
+  }
+  100% {
+    opacity: 1;
+  }
 }
 
 /* .scrollable { */

@@ -147,13 +147,15 @@ const RecentChatItem = ({
   setSelectedChat, 
   fetchChats, 
   setSourceLanguage, 
-  setTargetLanguage 
+  setTargetLanguage,
+  navigate
 }) => {
   const isSelected = useMemo(() => (selectedChat?.id || 0) === id, [selectedChat?.id, id]);
 
   const handleDeleteClick = useCallback(() => {
-    deletePage(id, setSelectedChat, fetchChats, setSourceLanguage, setTargetLanguage);
-  }, [id, setSelectedChat, fetchChats, setSourceLanguage, setTargetLanguage]);
+    deletePage(id, setSelectedChat, fetchChats, setSourceLanguage, setTargetLanguage, navigate);
+    navigate('/translate', { replace: true });
+  }, [id, setSelectedChat, fetchChats, setSourceLanguage, setTargetLanguage, navigate]);
 
   return (
     <div className="rci-parent">
@@ -177,7 +179,7 @@ const RecentChatItem = ({
 };
 
 // Helper Functions
-const deletePage = async (id, setSelectedChat, fetchChats, setSourceLanguage, setTargetLanguage) => {
+const deletePage = async (id, setSelectedChat, fetchChats, setSourceLanguage, setTargetLanguage, navigate) => {
   const result = await Swal.fire({
     ...SWAL_CONFIGS.confirmation,
     title: MESSAGES.DELETE_CONFIRM_TITLE,
@@ -378,6 +380,10 @@ const Translate = () => {
         const displayMessages = formatMessagesForDisplay(transformedData);
         const sortedMessages = displayMessages.sort((a, b) => a.id - b.id);
         setMessages(sortedMessages);
+        setTimeout(()=>{
+
+          setPendingScroll(true);
+        }, 300);
       } else {
         setError('Failed to load translations');
       }
@@ -482,7 +488,10 @@ const Translate = () => {
     if (chatContainerRef.current) {
       const lastChild = chatContainerRef.current.lastElementChild;
       if (lastChild) {
+        // Add extra padding to ensure content is fully visible
         lastChild.scrollIntoView({ block: "end", behavior: "instant" });
+        // Add a small offset to prevent content from touching the bottom
+        chatContainerRef.current.scrollTop += 25;
       }
     }
   }, []);
@@ -751,7 +760,9 @@ const Translate = () => {
     }
 
     if (pendingScroll) {
+
       scrollToBottom();
+      console.log("scroll done");
       setPendingScroll(false);
     }
   }, [messages, urlLoading, pendingScroll, scrollToBottom]);
@@ -764,12 +775,16 @@ const Translate = () => {
     if (languages.length > 0) {
       fetchChats();
     }
-  }, [languages, fetchChats]);
+    // Also fetch chats immediately if we have a pageId
+    else if (pageId && languages.length === 0) {
+      fetchLanguages();
+    }
+  }, [languages, fetchChats, pageId]);
 
   useEffect(() => {
     let isActive = true;
 
-    if (pageId && recentChats.length > 0 && !urlLoading) {
+    if (pageId && recentChats.length > 0) {
       const targetChat = recentChats.find(chat => chat.id === parseInt(pageId));
       
       // Only process if the chat isn't already selected
@@ -782,7 +797,7 @@ const Translate = () => {
         setSourceLanguage(from);
         setTargetLanguage(to);
         fetchChatMessages(targetChat.chat_id);
-        setPendingScroll(true);
+        // setPendingScroll(true);
       } else if (!targetChat && isActive) {
         navigate('/translate', { replace: true });
       }
@@ -791,7 +806,33 @@ const Translate = () => {
     return () => {
       isActive = false;
     };
-  }, [pageId, recentChats, urlLoading, languages, fetchChatMessages, navigate, selectedChat]);
+  }, [pageId, recentChats, languages, fetchChatMessages, navigate, selectedChat]);
+
+  // Redirect to /translate if pageId is provided but not found in recentChats
+  useEffect(() => {
+    if (pageId && recentChats.length > 0 && !recentChats.some(chat => chat.id === parseInt(pageId))) {
+      navigate('/translate', { replace: true });
+    }
+    // Also redirect if pageId is provided but recentChats is empty (after initial load)
+    else if (pageId && recentChats.length === 0 && languages.length > 0) {
+      // Check if we've already tried to fetch chats
+      const hasFetched = sessionStorage.getItem('hasFetchedChatsForPage' + pageId);
+      if (!hasFetched) {
+        sessionStorage.setItem('hasFetchedChatsForPage' + pageId, 'true');
+        fetchChats();
+      } else {
+        // If we've already fetched and still no chats, redirect
+        navigate('/translate', { replace: true });
+      }
+    }
+    
+    // Cleanup function to clear sessionStorage when component unmounts
+    return () => {
+      if (pageId) {
+        sessionStorage.removeItem('hasFetchedChatsForPage' + pageId);
+      }
+    };
+  }, [pageId, recentChats, languages.length, navigate, fetchChats]);
 
   useEffect(() => {
     connectWebSocket();
@@ -1012,6 +1053,7 @@ const Translate = () => {
                 fetchChats={fetchChats}
                 setSourceLanguage={setSourceLanguage}
                 setTargetLanguage={setTargetLanguage}
+                navigate={navigate}
               />
             ))}
           </div>
@@ -1069,6 +1111,7 @@ const Translate = () => {
                 fetchChats={fetchChats}
                 setSourceLanguage={setSourceLanguage}
                 setTargetLanguage={setTargetLanguage}
+                navigate={navigate}
               />
             ))}
             <div className="gap-filler"></div>

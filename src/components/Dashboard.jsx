@@ -1,5 +1,7 @@
 import React, { useState, useEffect, useCallback } from 'react';
 import { useNavigate, Link } from 'react-router-dom';
+import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
+import { faLanguage, faFile, faArrowRightFromBracket } from '@fortawesome/free-solid-svg-icons';
 import '../assets/css/dash.css';
 import { fetchWithAuth } from './fetchjwt.js';
 const RECENT_CHATS_LIMIT = 15;
@@ -8,6 +10,7 @@ const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', '
 const Dashboard = () => {
   const [error, setError] = useState(null);
   const [chats, setChats] = useState([]);
+  const [itemsLimit, setItemsLimit] = useState(9); // Default to 9 items (3 columns)
   const navigate = useNavigate();
 
   const formatDate = useCallback((dateString) => {
@@ -95,6 +98,28 @@ const Dashboard = () => {
     fetchChats();
   }, [validateToken, fetchChats]);
 
+  // Update items limit based on screen size
+  useEffect(() => {
+    const handleResize = () => {
+      if (window.innerWidth < 1000) {
+        // 2 columns layout
+        setItemsLimit(6);
+      } else {
+        // 3 columns layout
+        setItemsLimit(9);
+      }
+    };
+
+    // Set initial value
+    handleResize();
+
+    // Add event listener
+    window.addEventListener('resize', handleResize);
+
+    // Cleanup
+    return () => window.removeEventListener('resize', handleResize);
+  }, []);
+
 const RecentPageItem = ({ name, date, page }) => (
     <Link to={`/translate/page/${page}`} className="page-item">
       <div className="page">
@@ -137,13 +162,22 @@ const RecentPageItem = ({ name, date, page }) => (
           </div> */}
           <div className="butts">
             <Link to="/translate">
-              <button>بخش ترجمه</button>
+              <button>
+                <FontAwesomeIcon icon={faLanguage} />
+                بخش ترجمه
+              </button>
             </Link>
             <Link to="/files">
-              <button>فایل ها</button>
+              <button>
+                <FontAwesomeIcon icon={faFile} />
+                فایل ها
+              </button>
             </Link>
             <Link to="/" onClick={handleLogout}>
-              <button>خروج از حساب</button>
+              <button>
+                <FontAwesomeIcon icon={faArrowRightFromBracket} />
+                خروج از حساب
+              </button>
             </Link>
           </div>
         </div>
@@ -153,14 +187,20 @@ const RecentPageItem = ({ name, date, page }) => (
           آخرین ترجمه ها: 
         </div>
         <div className="data-container">
-          {chats.map((item) => (
-            <RecentPageItem 
-              key={item.id} 
-              name={item.input_text} 
-              date={item.created_at} 
-              page={item.page} 
-            />
-          ))}
+          {chats.length > 0 ? (
+            chats.slice(0, itemsLimit).map((item) => (
+              <RecentPageItem 
+                key={item.id} 
+                name={item.input_text} 
+                date={item.created_at} 
+                page={item.page} 
+              />
+            ))
+          ) : (
+            <div className="no-translations">
+              <p>هنوز ترجمه‌ای انجام نشده است</p>
+            </div>
+          )}
         </div>
       </div>
     </div>

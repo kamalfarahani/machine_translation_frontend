@@ -10,7 +10,8 @@ import { NotSoRandomAnimation } from './AnimationHandler';
 
 const MESSAGE_STATUS = {
   PENDING: 'PENDING',
-  DELETED: 'DELETED'
+  DELETED: 'DELETED',
+  FAILED: 'FAILED'
 };
 
 const SENDER_TYPES = {
@@ -102,44 +103,49 @@ const MessageCard = ({
   const [showMenu, setShowMenu] = useState(false);
   const menuRef = useRef(null);
 
-  // Early return for deleted messages
-  if (status === MESSAGE_STATUS.DELETED) return null;
-
+  // Memoize values that were previously computed after the early return
   const isYou = useMemo(() => sender.toLowerCase() === 'you', [sender]);
   const isAssistant = useMemo(() => sender === SENDER_TYPES.ASSISTANT, [sender]);
   const isPending = useMemo(() => status === MESSAGE_STATUS.PENDING, [status]);
   const isWelcomeMessage = useMemo(() => messageId === "welcome-msg", [messageId]);
-
-  // Calculate message ID for API calls
+  
+  // Memoize message ID calculation
   const getMessageApiId = useCallback(() => {
     if (isAssistant) {
       return messageId / 2;
     }
     return (messageId + 1) / 2;
   }, [messageId, isAssistant]);
-
+  
+  // Memoize display message
   const displayMessage = useMemo(() => {
     if (isPending && isAssistant) {
       return MESSAGES.TRANSLATING;
     }
+    if (status === MESSAGE_STATUS.FAILED && isAssistant) {
+      return 'Translation failed';
+    }
     return message;
-  }, [message, isPending, isAssistant]);
-
+  }, [message, isPending, isAssistant, status]);
+  
+  // Memoize alert function
   const showAlert = useCallback((config) => {
     return Swal.fire(config);
   }, []);
-
+  
+  // Memoize event handlers
   const handleClickOutside = useCallback((event) => {
     if (menuRef.current && !menuRef.current.contains(event.target)) {
       setShowMenu(false);
     }
   }, []);
-
+  
   const handleContextMenu = useCallback((e) => {
     e.preventDefault();
     setShowMenu(prev => !prev);
   }, []);
-
+  
+  // Memoize all callback functions
   const sendReaction = useCallback(async (reactionType) => {
     try {
       const apiMessageId = getMessageApiId();
@@ -167,7 +173,7 @@ const MessageCard = ({
       });
     }
   }, [getMessageApiId, showAlert]);
-
+  
   const copyToClipboard = useCallback(async () => {
     try {
       await navigator.clipboard.writeText(message);
@@ -175,7 +181,7 @@ const MessageCard = ({
       console.error('Failed to copy to clipboard:', error);
     }
   }, [message]);
-
+  
   const deleteMessage = useCallback(async () => {
     const result = await showAlert({
       ...SWAL_CONFIGS.confirmation,
@@ -211,7 +217,7 @@ const MessageCard = ({
       });
     }
   }, [getMessageApiId, showAlert, onDelete, messageId, sender]);
-
+  
   const retranslateMessage = useCallback(async () => {
     const apiMessageId = getMessageApiId();
     const success = await requestTranslation(apiMessageId, "retranslate");
@@ -219,7 +225,7 @@ const MessageCard = ({
       handlePendingMessage(apiMessageId * 2, sender);
     }
   }, [getMessageApiId, requestTranslation, handlePendingMessage, sender]);
-
+  
   const handleOptionClick = useCallback(async (option) => {
     switch (option) {
       case MENU_OPTIONS.COPY:
@@ -240,8 +246,17 @@ const MessageCard = ({
     }
     setShowMenu(false);
   }, [copyToClipboard, deleteMessage, sendReaction, retranslateMessage]);
-
+  
   const renderMessageContent = useCallback(() => {
+    // Show error message in red if translation failed for assistant messages
+    if (status === MESSAGE_STATUS.FAILED && isAssistant) {
+      return (
+        <span style={{ color: 'red' }}>
+          {displayMessage}
+        </span>
+      );
+    }
+    
     return displayMessage.split('\n').map((line, index, array) => (
       <React.Fragment key={index}>
         {line}
@@ -249,8 +264,8 @@ const MessageCard = ({
         {isPending && isAssistant && <NotSoRandomAnimation messageId={messageId} />}
       </React.Fragment>
     ));
-  }, [displayMessage, isPending, isAssistant, messageId]);
-
+  }, [displayMessage, isPending, isAssistant, messageId, status]);
+  
   const MenuButton = useCallback(({ option, icon, label, className = '' }) => (
     <div 
       className={className}
@@ -266,7 +281,7 @@ const MessageCard = ({
       <FontAwesomeIcon icon={icon} /> {label}
     </div>
   ), [handleOptionClick]);
-
+  
   const ActionButton = useCallback(({ option, icon, className }) => (
     <button 
       className={className}
@@ -276,11 +291,15 @@ const MessageCard = ({
       <FontAwesomeIcon icon={icon} />
     </button>
   ), [handleOptionClick]);
-
+  
+  // Effect for handling click outside
   useEffect(() => {
     document.addEventListener('mousedown', handleClickOutside);
     return () => document.removeEventListener('mousedown', handleClickOutside);
   }, [handleClickOutside]);
+  
+  // Early return for deleted messages - now after all hooks
+  if (status === MESSAGE_STATUS.DELETED) return null;
 
   return (
     <div 

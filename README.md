@@ -1,76 +1,101 @@
 # Front-LLaMAf
-An user-friendly front-end for the LLaMAf project
+
+An advanced, user-friendly frontend interface for the LLaMAf machine translation system, designed to provide seamless multilingual communication through both real-time text translation and comprehensive document processing capabilities.
 
 ## Table of Contents
-[Features](#features)  
-[Routes](#routes)  
-[Components](#components)  
-[Techonologies Used](#technologies-used)  
+- [Core Features](#core-features)
+- [Application Modules](#application-modules)
+- [Technology Stack](#technology-stack)
+- [System Architecture](#system-architecture)
 
-## Features
-- **JWT Login Mechanism**  
-    Ensuring secure authentication whilst keep legitimate users logged in.
-- **Dynamic Language Picker**  
-    Shows language list dynamically which allows users to choose latest added languages without the need to update the application's codebase for each new language.
-- **History Feature**  
-    Allows users to retrieve previous conversations for a distraction-free experience.  
-- **Error Handling**  
-    Ensures smooth operation even in case of unexpected errors.
-- **Cool Animations**  
-    Adds a touch of elegance and responsiveness to the interface.
-- **Realtime Updates**  
-    Keeps the user updated with the latest conversations in real-time, due to the use of WebSocket Technology.
-- **Connection Indicator**  
-    Displays a visual indicator of the connection status to the backend for user's peace of mind.
-- **Retranslation**  
-    Allows the user to retranslate the previous message, in a smooth way.
-- **Messenger-Like UI**  
-    A familiar interface for achieving a least learning curve.
-- **Reactions**  
-    Reaction to translations makes awareness of user's feedback and indicates LLM's potential flaws and errors.
+## Core Features
 
-## Routes
-- **Login Page**  
-    A customized login page secured with JWT mechanism to ensure user security while maintaining ease of use.
-- **Dashboard Page**  
-    A page that shows the user's current status and provides useful links to other pages.
-    Can be integrated with a settings page to change user preferences and customize profile photo, etc.
-- **Translate Page**  
-    The essential and most important page of the application.
-    Features a smooth UI with all the functionality needed for a multilingual translator app.
-    Includes a history feature to retrieve previous conversations in a distraction-free environment.
+### 🔐 Secure Authentication
+- JWT-based authentication with persistent session management
+- Protected routing mechanism ensuring secure access to application resources
+- Token validation and automatic redirection for unauthorized access attempts
 
-## Components
-- **Language Selector**  
-    Allows the user to select the language of the translation.
-- **Message Card**  
-    Represents a single message in the conversation, also handles reactions to the message.
-- **Animation Handler**  
-    Handles the loading and unloading of animations with least impact on page's loading.
-- **Translate Splash**  
-    A welcome page that shown on the first loading.
-- **Translate**  
-    Most essential component of the application which handles all stuffs needed for translation page.
-- **Protected Route**  
-    related to our react-router-dom library which helps us redirecting unauthorized accesses to the login page.
-- **Login**  
-    The most obvious component which handles the user's login process in a secure manner.
-- **Dashboard**  
-    Indicate the user's current status and provides useful links to other pages.
-- **fetchjwt**  
-    Custom hook that handles the JWT token and provides utilities to work with it.
+### 🌍 Dynamic Language Management
+- Real-time language list fetching from backend services
+- Bidirectional language selection with intuitive swapping mechanism
+- Support for multiple language pairs without application redeployment
 
-## Technologies Used
-- **React**
-    The main framework that organizes our code for better compatibility and readability.
-- **SweetAlert2**
-    Used for showing and handling success and error messages in an elegant way.
-- **Axios**
-    Handles HTTP/HTTPS requests to the backend.
-- **Font Awesome**
-    Provides well-crafted icons for the interface.
-- **Socket.IO**
-    Used for real-time communication between the client and the server.
-- **React Router DOM**
-    Used for routing between pages.
-    
+### 💬 Real-time Text Translation
+- WebSocket-powered instant translation delivery
+- Interactive chat interface with message history retention
+- Connection status visualization for transparent backend communication
+
+### 📄 Document Translation
+- Multi-format file processing (PDF, DOCX, TXT, MD, ODT, RTF)
+- Asynchronous translation with progress tracking
+- Downloadable translated documents in multiple formats
+
+### 🎨 Enhanced User Experience
+- Responsive design with mobile-first approach
+- Animated transitions and loading indicators
+- Intuitive navigation with collapsible side menus
+- Persian/English localization support
+
+### 🔄 Content Management
+- Translation reprocessing capabilities
+- Message deletion and conversation management
+- File status tracking (Pending, Processing, Completed, Failed)
+- Sorting and filtering mechanisms for content organization
+
+## Application Modules
+
+### Authentication Layer
+Secure user access through JWT tokens with persistent login options and automatic session validation.
+
+### Translation Dashboard
+Central hub providing access to text translation, document processing, and user profile management with recent activity overview.
+
+### Real-time Text Translation
+Interactive messaging interface supporting dynamic language selection, conversation history, and WebSocket-based real-time communication.
+
+### Document Translation System
+Comprehensive file management module enabling users to upload documents, track translation progress, and download translated content.
+
+### User Profile Management
+Personalized dashboard displaying user information and providing navigation to all application modules.
+
+## Technology Stack
+
+### Core Framework
+- **React 18** - Modern UI library with hooks-based architecture
+- **Vite** - High-performance build tool and development server
+
+### State Management & Routing
+- **React Router DOM v6** - Declarative routing for React applications
+- **Context API** - Built-in state management solution
+
+### UI/UX Components
+- **Material Design Components** - Consistent and accessible UI elements
+- **Font Awesome** - Comprehensive icon library
+- **SweetAlert2** - Elegant notification and alert system
+- **React Spinners** - Loading indicators and animations
+
+### Communication & Data Handling
+- **WebSocket** - Real-time bidirectional communication
+- **Fetch API** - HTTP client for RESTful services
+- **FormData** - Efficient file upload handling
+
+### Styling & Responsiveness
+- **CSS3** - Modern styling with flexbox and grid layouts
+- **Sass** - Enhanced CSS with variables and nesting
+- **Responsive Design** - Adaptive layouts for all device sizes
+
+### Development & Quality
+- **ESLint** - Code quality and consistency enforcement
+- **Prettier** - Automated code formatting
+
+## System Architecture
+
+The application follows a modular component-based architecture with clear separation of concerns:
+
+1. **Presentation Layer** - React components handling UI rendering and user interactions
+2. **Business Logic Layer** - Custom hooks and utility functions managing application state
+3. **Data Access Layer** - API integration modules handling HTTP/WebSocket communications
+4. **Authentication Layer** - Security module managing user sessions and token validation
+
+All components are protected by authentication guards ensuring only authorized users can access translation services, with real-time updates delivered through WebSocket connections for an interactive user experience.
